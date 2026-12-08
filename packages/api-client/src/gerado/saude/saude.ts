@@ -126,7 +126,6 @@ export function useVerificarSaude<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useVerificarSaude<
   TData = Awaited<ReturnType<typeof verificarSaude>>,
   TError = unknown,

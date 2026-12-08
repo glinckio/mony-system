@@ -25,7 +25,7 @@ export const MAXIMO_TRANSACOES_POR_LOTE = 200;
 
 const esquemaData = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 
 /** RN-041: valor maior que zero, em centavos inteiros. O tipo diz se entra ou sai. */
 const esquemaValor = z.number().int().min(1).max(VALOR_MAXIMO_CENTAVOS);

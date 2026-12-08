@@ -126,7 +126,6 @@ export function useObterConfigApp<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useObterConfigApp<
   TData = Awaited<ReturnType<typeof obterConfigApp>>,
   TError = unknown,

@@ -18,7 +18,7 @@ export const QUANTIDADE_MAXIMA_ITEM = 9_999;
 
 const esquemaData = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 const esquemaValor = z.number().int().min(1).max(VALOR_MAXIMO_CENTAVOS);
 /** Até 3 casas (1,5 kg; 0,250 kg), maior que zero. */
 const esquemaQuantidade = z
@@ -26,7 +26,7 @@ const esquemaQuantidade = z
   .positive()
   .max(QUANTIDADE_MAXIMA_ITEM)
   .refine((valor) => Math.abs(valor * 1000 - Math.round(valor * 1000)) < 1e-6, {
-    message: 'Até 3 casas decimais',
+    error: 'Até 3 casas decimais',
   });
 
 /**
@@ -90,7 +90,7 @@ export const esquemaNovaLista = z.object({
 export const esquemaAtualizacaoLista = z
   .object(camposLista)
   .partial()
-  .refine((dados) => Object.keys(dados).length > 0, { message: 'Nada para mudar.' });
+  .refine((dados) => Object.keys(dados).length > 0, { error: 'Nada para mudar.' });
 
 /**
  * Tipo de lista de compras (T-123d), de cada usuário como as categorias: os cinco de antes vêm do
@@ -122,7 +122,7 @@ export const esquemaNovoTipoLista = z.object({
 export const esquemaAtualizacaoTipoLista = z
   .object(camposTipoLista)
   .partial()
-  .refine((dados) => Object.keys(dados).length > 0, { message: 'Nada para mudar.' });
+  .refine((dados) => Object.keys(dados).length > 0, { error: 'Nada para mudar.' });
 
 /** Com listas no tipo, para qual outro tipo elas vão. */
 export const esquemaExclusaoTipoLista = z.object({ mover_para: z.uuid().optional() });
@@ -159,7 +159,7 @@ export const esquemaAtualizacaoItemLista = z
     comprado: z.boolean(),
   })
   .partial()
-  .refine((dados) => Object.keys(dados).length > 0, { message: 'Nada para mudar.' });
+  .refine((dados) => Object.keys(dados).length > 0, { error: 'Nada para mudar.' });
 
 /** O último preço pago num item parecido (RN-071) e a variação desde a compra anterior. */
 export const esquemaHistoricoItemLista = z.object({

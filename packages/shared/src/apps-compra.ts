@@ -47,7 +47,7 @@ export const esquemaAtualizacaoAppsMonitorados = z.object({
     .refine(
       (itens) =>
         new Set(itens.map(({ identificadorApp }) => identificadorApp)).size === itens.length,
-      { message: 'App repetido.' },
+      { error: 'App repetido.' },
     ),
 });
 

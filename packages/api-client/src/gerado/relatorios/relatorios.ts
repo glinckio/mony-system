@@ -44,6 +44,41 @@ import { requisicao } from '../../requisicao';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
@@ -67,29 +102,10 @@ export const exportarRelatorios = async (
   pedidoExportacaoDto: PedidoExportacaoDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<ExportacaoDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<ExportacaoDto>(getExportarRelatoriosUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(pedidoExportacaoDto),
   });
 };
@@ -264,7 +280,6 @@ export function usePrecosRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function usePrecosRelatorios<
   TData = Awaited<ReturnType<typeof precosRelatorios>>,
   TError = unknown,
@@ -392,7 +407,6 @@ export function useExportacaoRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useExportacaoRelatorios<
   TData = Awaited<ReturnType<typeof exportacaoRelatorios>>,
   TError = unknown,
@@ -521,7 +535,6 @@ export function useMensalRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useMensalRelatorios<
   TData = Awaited<ReturnType<typeof mensalRelatorios>>,
   TError = unknown,
@@ -648,7 +661,6 @@ export function useAnualRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useAnualRelatorios<
   TData = Awaited<ReturnType<typeof anualRelatorios>>,
   TError = unknown,
@@ -785,7 +797,6 @@ export function useCategoriasRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useCategoriasRelatorios<
   TData = Awaited<ReturnType<typeof categoriasRelatorios>>,
   TError = unknown,
@@ -924,7 +935,6 @@ export function useDiasDaSemanaRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useDiasDaSemanaRelatorios<
   TData = Awaited<ReturnType<typeof diasDaSemanaRelatorios>>,
   TError = unknown,
@@ -1055,7 +1065,6 @@ export function useCartoesRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useCartoesRelatorios<
   TData = Awaited<ReturnType<typeof cartoesRelatorios>>,
   TError = unknown,
@@ -1193,7 +1202,6 @@ export function useFormasPagamentoRelatorios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useFormasPagamentoRelatorios<
   TData = Awaited<ReturnType<typeof formasPagamentoRelatorios>>,
   TError = unknown,

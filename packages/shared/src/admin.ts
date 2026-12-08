@@ -138,13 +138,13 @@ export const esquemaPlanoGratuitoAdmin = z.object({
     .array(esquemaLimiteDeUso)
     .length(RECURSOS_DE_USO.length)
     .refine((itens) => new Set(itens.map((item) => item.recurso)).size === itens.length, {
-      message: 'Um item por recurso',
+      error: 'Um item por recurso',
     }),
   limitesDeQuantidade: z
     .array(esquemaLimiteDeQuantidade)
     .length(RECURSOS_DE_QUANTIDADE.length)
     .refine((itens) => new Set(itens.map((item) => item.recurso)).size === itens.length, {
-      message: 'Um item por recurso',
+      error: 'Um item por recurso',
     }),
 });
 
@@ -166,7 +166,7 @@ export const esquemaNovoCupom = z.object({
   percentual: z.number().int().min(PERCENTUAL_CUPOM_MINIMO).max(PERCENTUAL_CUPOM_MAXIMO),
   validade: z
     .string()
-    .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' })
+    .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' })
     .nullable(),
 });
 
@@ -334,7 +334,7 @@ export const esquemaAssinaturasAdmin = z.object({
 
 const dataDoFiltro = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 
 /**
  * `GET /admin/auditoria` (T-141c): o registro das ações dos admins, da mais nova à mais antiga, com
@@ -352,7 +352,7 @@ export const esquemaConsultaAuditoriaAdmin = z
     limite: z.coerce.number().int().min(1).max(LIMITE_PAGINA_USUARIOS_ADMIN).default(50),
   })
   .refine((consulta) => !consulta.de || !consulta.ate || consulta.de <= consulta.ate, {
-    message: 'O início do período não pode ser depois do fim.',
+    error: 'O início do período não pode ser depois do fim.',
     path: ['de'],
   });
 
@@ -407,11 +407,11 @@ export const esquemaNovaNovidade = z.object({
   videoUrl: z
     .string()
     .trim()
-    .regex(PADRAO_VIDEO_NOVIDADE, { message: 'Use um link do YouTube ou do Vimeo.' })
+    .regex(PADRAO_VIDEO_NOVIDADE, { error: 'Use um link do YouTube ou do Vimeo.' })
     .nullable(),
   validade: z
     .string()
-    .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' })
+    .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' })
     .nullable(),
   /** Manda push a todos quando a novidade entra no ar. */
   enviarPush: z.boolean(),
@@ -503,7 +503,7 @@ export const esquemaConsultaLogsMonyAdmin = z
     limite: z.coerce.number().int().min(1).max(LIMITE_PAGINA_USUARIOS_ADMIN).default(50),
   })
   .refine((consulta) => !consulta.de || !consulta.ate || consulta.de <= consulta.ate, {
-    message: 'O início do período não pode ser depois do fim.',
+    error: 'O início do período não pode ser depois do fim.',
     path: ['de'],
   });
 
@@ -537,7 +537,7 @@ export const esquemaPrecosIaAdmin = z.object({
     .array(esquemaPrecoModeloIa)
     .max(50)
     .refine((precos) => new Set(precos.map(({ modelo }) => modelo)).size === precos.length, {
-      message: 'Cada modelo aparece uma vez.',
+      error: 'Cada modelo aparece uma vez.',
     }),
 });
 
@@ -564,14 +564,14 @@ export const DIAS_CUSTO_MONY_MAXIMO = 366;
 export const esquemaConsultaCustoMonyAdmin = z
   .object({ de: dataDoFiltro, ate: dataDoFiltro })
   .refine((consulta) => consulta.de <= consulta.ate, {
-    message: 'O início do período não pode ser depois do fim.',
+    error: 'O início do período não pode ser depois do fim.',
     path: ['de'],
   })
   .refine(
     (consulta) =>
       Date.parse(`${consulta.ate}T00:00:00Z`) - Date.parse(`${consulta.de}T00:00:00Z`) <
       DIAS_CUSTO_MONY_MAXIMO * 86_400_000,
-    { message: 'O período vai até 1 ano.', path: ['ate'] },
+    { error: 'O período vai até 1 ano.', path: ['ate'] },
   );
 
 export const esquemaCustoModeloMony = z.object({
@@ -599,14 +599,14 @@ export const esquemaCustoMonyAdmin = z.object({
 export const esquemaConsultaMetricasAdmin = z
   .object({ de: dataDoFiltro, ate: dataDoFiltro })
   .refine((consulta) => consulta.de <= consulta.ate, {
-    message: 'O início do período não pode ser depois do fim.',
+    error: 'O início do período não pode ser depois do fim.',
     path: ['de'],
   })
   .refine(
     (consulta) =>
       Date.parse(`${consulta.ate}T00:00:00Z`) - Date.parse(`${consulta.de}T00:00:00Z`) <
       DIAS_CUSTO_MONY_MAXIMO * 86_400_000,
-    { message: 'O período vai até 1 ano.', path: ['ate'] },
+    { error: 'O período vai até 1 ano.', path: ['ate'] },
   );
 
 const contagemPorOrigem = z.object(

@@ -55,11 +55,11 @@ export const esquemaNovoArquivo = z
     tamanho: z.number().int().min(1).max(TAMANHO_MAXIMO_PDF),
   })
   .refine(({ tipo, tipoConteudo }) => CONTEUDOS_DO_TIPO[tipo].includes(tipoConteudo), {
-    message: 'Tipo de conteúdo que não combina com o tipo do arquivo',
+    error: 'Tipo de conteúdo que não combina com o tipo do arquivo',
     path: ['tipoConteudo'],
   })
   .refine(({ tipoConteudo, tamanho }) => tamanho <= tamanhoMaximoDoConteudo(tipoConteudo), {
-    message: 'Arquivo maior que o máximo do tipo (PDF até 20 MB, o resto até 10 MB)',
+    error: 'Arquivo maior que o máximo do tipo (PDF até 20 MB, o resto até 10 MB)',
     path: ['tamanho'],
   });
 

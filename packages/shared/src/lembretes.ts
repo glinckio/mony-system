@@ -288,14 +288,14 @@ const esquemaInstante = z.iso.datetime({ offset: true });
 export const esquemaRecorrenciaLembrete = z
   .string()
   .trim()
-  .refine((texto) => lerRegra(texto) !== null, { message: 'Repetição inválida.' });
+  .refine((texto) => lerRegra(texto) !== null, { error: 'Repetição inválida.' });
 
 const esquemaCanais = z
   .array(z.enum(CANAIS_LEMBRETE_DISPONIVEIS))
   .min(1)
   .max(CANAIS_LEMBRETE_DISPONIVEIS.length)
   .refine((canais) => new Set(canais).size === canais.length, {
-    message: 'Canal repetido.',
+    error: 'Canal repetido.',
   });
 
 /** `POST /lembretes`: a data e hora do primeiro aviso vale como o começo da repetição. */
@@ -315,7 +315,7 @@ export const esquemaAtualizacaoLembrete = z
     canais: esquemaCanais,
   })
   .partial()
-  .refine((dados) => Object.keys(dados).length > 0, { message: 'Nada para mudar.' });
+  .refine((dados) => Object.keys(dados).length > 0, { error: 'Nada para mudar.' });
 
 export const esquemaLembrete = z.object({
   id: z.uuid(),

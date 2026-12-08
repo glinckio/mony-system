@@ -75,14 +75,14 @@ export const esquemaCompromisso = z.object({
 export const esquemaConsultaAgenda = z
   .object({ inicio: esquemaInstante, fim: esquemaInstante })
   .refine(({ inicio, fim }) => new Date(fim) > new Date(inicio), {
-    message: 'O fim vem depois do início.',
+    error: 'O fim vem depois do início.',
     path: ['fim'],
   })
   .refine(
     ({ inicio, fim }) =>
       new Date(fim).getTime() - new Date(inicio).getTime() <=
       PERIODO_MAXIMO_AGENDA_DIAS * 86_400_000,
-    { message: `No máximo ${String(PERIODO_MAXIMO_AGENDA_DIAS)} dias.`, path: ['fim'] },
+    { error: `No máximo ${String(PERIODO_MAXIMO_AGENDA_DIAS)} dias.`, path: ['fim'] },
   );
 
 export const esquemaAgendaDoPeriodo = z.object({ itens: z.array(esquemaCompromisso) });
@@ -104,7 +104,7 @@ export const esquemaNovoCompromisso = z
     fim: esquemaInstante.nullable().optional(),
     local: esquemaLocal.nullable().optional(),
   })
-  .refine(fimDepoisDoInicio, { message: 'O fim vem depois do início.', path: ['fim'] });
+  .refine(fimDepoisDoInicio, { error: 'O fim vem depois do início.', path: ['fim'] });
 
 /** `PATCH /compromissos/:id`: só o que muda; só os editáveis (RN-079). */
 export const esquemaAtualizacaoCompromisso = z
@@ -115,8 +115,8 @@ export const esquemaAtualizacaoCompromisso = z
     local: esquemaLocal.nullable(),
   })
   .partial()
-  .refine((dados) => Object.keys(dados).length > 0, { message: 'Informe o que muda.' })
-  .refine(fimDepoisDoInicio, { message: 'O fim vem depois do início.', path: ['fim'] });
+  .refine((dados) => Object.keys(dados).length > 0, { error: 'Informe o que muda.' })
+  .refine(fimDepoisDoInicio, { error: 'O fim vem depois do início.', path: ['fim'] });
 
 export type DadosPedidoConexaoAgenda = z.infer<typeof esquemaPedidoConexaoAgenda>;
 export type LinkConexaoAgenda = z.infer<typeof esquemaLinkConexaoAgenda>;

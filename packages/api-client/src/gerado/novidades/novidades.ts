@@ -129,7 +129,6 @@ export function useListarNovidades<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useListarNovidades<
   TData = Awaited<ReturnType<typeof listarNovidades>>,
   TError = unknown,

@@ -59,7 +59,7 @@ export function competenciasEntre(inicio: DataCalendario, fim: DataCalendario): 
 
 const esquemaData = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 
 function periodoValido(
   dados: { inicio?: string | undefined; fim?: string | undefined },

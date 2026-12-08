@@ -143,7 +143,6 @@ export function useObterDashboard<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useObterDashboard<
   TData = Awaited<ReturnType<typeof obterDashboard>>,
   TError = unknown,

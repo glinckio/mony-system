@@ -55,7 +55,7 @@ export function projecaoDoMes(dados: {
 
 const esquemaCompetencia = z
   .string()
-  .refine(ehCompetencia, { message: 'Competência no formato AAAA-MM-01' });
+  .refine(ehCompetencia, { error: 'Competência no formato AAAA-MM-01' });
 
 export const esquemaOrcamento = z.object({
   id: z.uuid(),

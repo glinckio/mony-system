@@ -137,7 +137,6 @@ export function useListarConsentimentos<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useListarConsentimentos<
   TData = Awaited<ReturnType<typeof listarConsentimentos>>,
   TError = unknown,

@@ -32,13 +32,13 @@ export const esquemaAtualizacaoPerfil = z.object({
     .string()
     .max(30)
     .refine((valor) => normalizarTelefoneBr(valor) !== null, {
-      message: 'Telefone brasileiro com DDD, ex.: (11) 98765-4321',
+      error: 'Telefone brasileiro com DDD, ex.: (11) 98765-4321',
     })
     .optional(),
   fusoHorario: z
     .string()
     .max(64)
-    .refine(ehFusoValido, { message: 'Fuso horário IANA, ex.: America/Sao_Paulo' })
+    .refine(ehFusoValido, { error: 'Fuso horário IANA, ex.: America/Sao_Paulo' })
     .optional(),
 });
 
@@ -148,7 +148,7 @@ export const esquemaPedidoExclusaoConta = z
       .optional(),
   })
   .refine((pedido) => (pedido.senha === undefined) !== (pedido.codigo === undefined), {
-    message: 'Informe a senha ou o código',
+    error: 'Informe a senha ou o código',
   });
 
 /** A exclusão agendada da conta; `agendadaPara` nulo quando não há pedido. */

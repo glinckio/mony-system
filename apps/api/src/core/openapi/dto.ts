@@ -4,14 +4,23 @@ type Esquema = Parameters<typeof createZodDto>[0];
 type Propriedade = Record<string, unknown>;
 
 /**
+ * Onde o `nestjs-zod` 5.6 guarda o `type` em lista: ele entrega `type: ''` ao swagger e o
+ * `cleanupOpenApiDoc` põe a lista de volta no `type` do contrato.
+ */
+export const CHAVE_TIPO_EM_LISTA = 'x-nestjs_zod-type-array';
+
+/**
  * O que o `nestjs-zod` entrega ao `@nestjs/swagger` para cada campo do DTO. Um `type` que não é
  * texto já vem marcado como "tipo vazio" (`x-nestjs_zod-empty-type`): o `cleanupOpenApiDoc` apaga
- * o `type: ''` e fica o resto do schema.
+ * o `type: ''` e fica o resto do schema. O tipo em lista vem no `type` (até o 5.5) ou em
+ * `CHAVE_TIPO_EM_LISTA` (5.6), que sai daqui para o contrato não voltar a ter a lista.
  */
 function corrigirCampo(campo: Propriedade): Propriedade {
-  if (!Array.isArray(campo.type)) return campo;
-  const tipos = campo.type.filter((tipo): tipo is string => typeof tipo === 'string');
-  return { ...campo, type: '', anyOf: tipos.map((tipo) => ({ type: tipo })) };
+  const { [CHAVE_TIPO_EM_LISTA]: guardado, ...resto } = campo;
+  const lista = Array.isArray(campo.type) ? campo.type : guardado;
+  if (!Array.isArray(lista)) return campo;
+  const tipos = lista.filter((tipo): tipo is string => typeof tipo === 'string');
+  return { ...resto, type: '', anyOf: tipos.map((tipo) => ({ type: tipo })) };
 }
 
 /**

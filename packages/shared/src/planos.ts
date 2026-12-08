@@ -95,7 +95,7 @@ export const esquemaPedidoCheckout = z
     esquema: z.enum(ESQUEMAS_APP).optional(),
   })
   .refine(({ plano, forma }) => forma === 'cartao' || plano === 'anual', {
-    message: 'O Pix vale só no plano anual.',
+    error: 'O Pix vale só no plano anual.',
     path: ['forma'],
   });
 
