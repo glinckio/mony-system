@@ -120,7 +120,7 @@ const esquemaSilencio = z
     inicio: z.string().regex(REGEX_HORA, 'Hora no formato HH:MM'),
     fim: z.string().regex(REGEX_HORA, 'Hora no formato HH:MM'),
   })
-  .refine(({ inicio, fim }) => inicio !== fim, { message: 'Início e fim diferentes' });
+  .refine(({ inicio, fim }) => inicio !== fim, { error: 'Início e fim diferentes' });
 
 /** RN-100, RN-101 e RN-108: um item por tipo de alerta e o horário de silêncio. */
 export const esquemaPreferenciasAlerta = z.object({

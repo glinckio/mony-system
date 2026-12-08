@@ -11,7 +11,7 @@ import { z } from 'zod';
 // Carrega todos os módulos (e os DTOs deles), sem subir a API.
 import '../src/app.module';
 import { criarAdaptadorFastify } from '../src/configurar-app';
-import { criarDto, dtosCriados } from '../src/core/openapi/dto';
+import { CHAVE_TIPO_EM_LISTA, criarDto, dtosCriados } from '../src/core/openapi/dto';
 import { criarDocumentoOpenApi } from '../src/core/openapi/openapi';
 
 const esquemaComNulos = z.object({
@@ -107,15 +107,22 @@ describe('contrato OpenAPI: campos que aceitam nulo (T-018)', () => {
     expect(dtos.length).toBeGreaterThan(50);
     const comTipoEmLista = dtos.flatMap((dto) =>
       Object.entries(dto._OPENAPI_METADATA_FACTORY() as Record<string, Schema>)
-        .filter(([, metadado]) => Array.isArray(metadado.type))
+        .filter(([, metadado]) => Array.isArray(metadado.type) || CHAVE_TIPO_EM_LISTA in metadado)
         .map(([nome]) => nome),
     );
     expect(comTipoEmLista).toEqual([]);
   });
 
-  it('o createZodDto puro ainda entrega o tipo em lista (quando acertar, o criarDto pode sair)', () => {
+  it('o createZodDto puro guarda o tipo em lista à parte e o contrato sairia com ela (por isso o criarDto)', () => {
+    // nestjs-zod 5.6: o swagger recebe `type: ''` e a lista volta no `type` do contrato (a sintaxe
+    // do OpenAPI 3.1). Se o pacote passar a escrever `anyOf`, este teste avisa: o criarDto pode sair.
     const Puro = createZodDto(z.object({ texto: z.string().nullable() }));
-    const metadados = Puro._OPENAPI_METADATA_FACTORY() as Record<string, Schema>;
-    expect(metadados.texto?.type).toEqual(['string', 'null']);
+    const metadados = Puro._OPENAPI_METADATA_FACTORY() as Record<
+      string,
+      Schema & Record<string, unknown>
+    >;
+    expect(metadados.texto?.type).toBe('');
+    expect(metadados.texto?.[CHAVE_TIPO_EM_LISTA]).toEqual(['string', 'null']);
+    expect(metadados.texto?.anyOf).toBeUndefined();
   });
 });

@@ -104,7 +104,7 @@ export function proximaOcorrencia(
 
 const esquemaData = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 
 export const esquemaRecorrencia = z.object({
   id: z.uuid(),

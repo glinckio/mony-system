@@ -56,7 +56,7 @@ const esquemaTelefone = z
   .string()
   .max(30)
   .refine((valor) => normalizarTelefoneBr(valor) !== null, {
-    message: 'Telefone brasileiro com DDD, ex.: (11) 98765-4321',
+    error: 'Telefone brasileiro com DDD, ex.: (11) 98765-4321',
   });
 
 /** Versões dos termos e da política que o usuário leu e aceitou (RN-007). */

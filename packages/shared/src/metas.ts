@@ -8,7 +8,7 @@ import { VALOR_MAXIMO_CENTAVOS } from './transacoes.js';
 
 const esquemaData = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 
 const esquemaValor = z.number().int().min(1).max(VALOR_MAXIMO_CENTAVOS);
 

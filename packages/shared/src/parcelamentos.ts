@@ -166,7 +166,7 @@ export function statusDoParcelamento(
 
 const esquemaData = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 
 /** % ao mês, ex.: `2.99`. Zero é o mesmo que sem juros. */
 const esquemaTaxa = z
@@ -174,7 +174,7 @@ const esquemaTaxa = z
   .min(0)
   .max(TAXA_MAXIMA_PERCENTUAL)
   .refine((taxa) => /^\d+(\.\d{1,4})?$/.test(String(taxa)), {
-    message: 'Taxa em % ao mês com até 4 casas decimais',
+    error: 'Taxa em % ao mês com até 4 casas decimais',
   });
 
 export const esquemaParcela = z.object({

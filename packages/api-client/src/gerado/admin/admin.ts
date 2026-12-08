@@ -72,6 +72,41 @@ import { requisicao } from '../../requisicao';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string],
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source,
+            );
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
@@ -95,29 +130,10 @@ export const entrarAdminAutenticacao = async (
   loginAdminDto: LoginAdminDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<DesafioAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<DesafioAdminDto>(getEntrarAdminAutenticacaoUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(loginAdminDto),
   });
 };
@@ -268,29 +284,10 @@ export const conferir2faAdminAutenticacao = async (
   codigo2faDto: Codigo2faDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<SessaoAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<SessaoAdminDto>(getConferir2faAdminAutenticacaoUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(codigo2faDto),
   });
 };
@@ -529,7 +526,6 @@ export function useEuAdminAutenticacao<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useEuAdminAutenticacao<
   TData = Awaited<ReturnType<typeof euAdminAutenticacao>>,
   TError = unknown,
@@ -640,7 +636,6 @@ export function usePrecosAdminPlanos<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function usePrecosAdminPlanos<
   TData = Awaited<ReturnType<typeof precosAdminPlanos>>,
   TError = unknown,
@@ -668,29 +663,10 @@ export const alterarAdminPlanos = async (
   novoPrecoDto: NovoPrecoDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<PrecosAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<PrecosAdminDto>(getAlterarAdminPlanosUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(novoPrecoDto),
   });
 };
@@ -857,7 +833,6 @@ export function usePlanoGratuitoAdminPlanos<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function usePlanoGratuitoAdminPlanos<
   TData = Awaited<ReturnType<typeof planoGratuitoAdminPlanos>>,
   TError = unknown,
@@ -887,29 +862,10 @@ export const salvarPlanoGratuitoAdminPlanos = async (
   planoGratuitoAdminDto: PlanoGratuitoAdminDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<PlanoGratuitoAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<PlanoGratuitoAdminDto>(getSalvarPlanoGratuitoAdminPlanosUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(planoGratuitoAdminDto),
   });
 };
@@ -1068,7 +1024,6 @@ export function useListarAdminCupons<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useListarAdminCupons<
   TData = Awaited<ReturnType<typeof listarAdminCupons>>,
   TError = unknown,
@@ -1096,29 +1051,10 @@ export const criarAdminCupons = async (
   novoCupomDto: NovoCupomDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<CupomAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<CupomAdminDto>(getCriarAdminCuponsUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(novoCupomDto),
   });
 };
@@ -1378,7 +1314,6 @@ export function useBuscarAdminUsuarios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useBuscarAdminUsuarios<
   TData = Awaited<ReturnType<typeof buscarAdminUsuarios>>,
   TError = unknown,
@@ -1508,7 +1443,6 @@ export function useUsuarioAdminUsuarios<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useUsuarioAdminUsuarios<
   TData = Awaited<ReturnType<typeof usuarioAdminUsuarios>>,
   TError = unknown,
@@ -1696,29 +1630,10 @@ export const estenderTesteAdminUsuarios = async (
   estenderTesteDto: EstenderTesteDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<UsuarioAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<UsuarioAdminDto>(getEstenderTesteAdminUsuariosUrl(id), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(estenderTesteDto),
   });
 };
@@ -1885,7 +1800,6 @@ export function useResumoAdminAssinaturas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useResumoAdminAssinaturas<
   TData = Awaited<ReturnType<typeof resumoAdminAssinaturas>>,
   TError = unknown,
@@ -2023,7 +1937,6 @@ export function useListarAdminAssinaturas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useListarAdminAssinaturas<
   TData = Awaited<ReturnType<typeof listarAdminAssinaturas>>,
   TError = unknown,
@@ -2163,7 +2076,6 @@ export function useRegistrosAdminAuditoria<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useRegistrosAdminAuditoria<
   TData = Awaited<ReturnType<typeof registrosAdminAuditoria>>,
   TError = unknown,
@@ -2283,7 +2195,6 @@ export function useFiltrosAdminAuditoria<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useFiltrosAdminAuditoria<
   TData = Awaited<ReturnType<typeof filtrosAdminAuditoria>>,
   TError = unknown,
@@ -2400,7 +2311,6 @@ export function useListarAdminNovidades<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useListarAdminNovidades<
   TData = Awaited<ReturnType<typeof listarAdminNovidades>>,
   TError = unknown,
@@ -2430,29 +2340,10 @@ export const criarAdminNovidades = async (
   novaNovidadeDto: NovaNovidadeDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<NovidadeAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<NovidadeAdminDto>(getCriarAdminNovidadesUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(novaNovidadeDto),
   });
 };
@@ -2530,29 +2421,10 @@ export const editarAdminNovidades = async (
   novaNovidadeDto: NovaNovidadeDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<NovidadeAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<NovidadeAdminDto>(getEditarAdminNovidadesUrl(id), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(novaNovidadeDto),
   });
 };
@@ -2630,29 +2502,10 @@ export const publicarAdminNovidades = async (
   publicarNovidadeDto: PublicarNovidadeDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<NovidadeAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<NovidadeAdminDto>(getPublicarAdminNovidadesUrl(id), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(publicarNovidadeDto),
   });
 };
@@ -2886,7 +2739,6 @@ export function useVersoesAdminMony<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useVersoesAdminMony<
   TData = Awaited<ReturnType<typeof versoesAdminMony>>,
   TError = unknown,
@@ -2914,29 +2766,10 @@ export const criarAdminMony = async (
   novaVersaoMonyDto: NovaVersaoMonyDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<VersaoMonyAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<VersaoMonyAdminDto>(getCriarAdminMonyUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(novaVersaoMonyDto),
   });
 };
@@ -3097,7 +2930,6 @@ export function useVersaoAdminMony<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useVersaoAdminMony<
   TData = Awaited<ReturnType<typeof versaoAdminMony>>,
   TError = unknown,
@@ -3374,7 +3206,6 @@ export function useLogsAdminMony<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useLogsAdminMony<
   TData = Awaited<ReturnType<typeof logsAdminMony>>,
   TError = unknown,
@@ -3501,7 +3332,6 @@ export function useCustoAdminMony<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useCustoAdminMony<
   TData = Awaited<ReturnType<typeof custoAdminMony>>,
   TError = unknown,
@@ -3609,7 +3439,6 @@ export function usePrecosAdminMony<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function usePrecosAdminMony<
   TData = Awaited<ReturnType<typeof precosAdminMony>>,
   TError = unknown,
@@ -3637,29 +3466,10 @@ export const salvarPrecosAdminMony = async (
   precosIaAdminDto: PrecosIaAdminDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<PrecosIaAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<PrecosIaAdminDto>(getSalvarPrecosAdminMonyUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(precosIaAdminDto),
   });
 };
@@ -3815,7 +3625,6 @@ export function useLimitesAdminMony<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useLimitesAdminMony<
   TData = Awaited<ReturnType<typeof limitesAdminMony>>,
   TError = unknown,
@@ -3843,29 +3652,10 @@ export const salvarLimitesAdminMony = async (
   limitesMonyDto: LimitesMonyDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<LimitesMonyDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<LimitesMonyDto>(getSalvarLimitesAdminMonyUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(limitesMonyDto),
   });
 };
@@ -4040,7 +3830,6 @@ export function useLerAdminMetricas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useLerAdminMetricas<
   TData = Awaited<ReturnType<typeof lerAdminMetricas>>,
   TError = unknown,
@@ -4222,7 +4011,6 @@ export function useListarAdminFilas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useListarAdminFilas<
   TData = Awaited<ReturnType<typeof listarAdminFilas>>,
   TError = unknown,
@@ -4446,7 +4234,6 @@ export function useFalhosAdminFilas<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useFalhosAdminFilas<
   TData = Awaited<ReturnType<typeof falhosAdminFilas>>,
   TError = unknown,
@@ -4817,7 +4604,6 @@ export function useLerAdminConfiguracoes<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
 export function useLerAdminConfiguracoes<
   TData = Awaited<ReturnType<typeof lerAdminConfiguracoes>>,
   TError = unknown,
@@ -4847,29 +4633,10 @@ export const salvarAdminConfiguracoes = async (
   parametrosDto: ParametrosDto,
   options?: Parameters<typeof requisicao>[1],
 ): Promise<ConfiguracoesAdminDto> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit['headers']>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return requisicao<ConfiguracoesAdminDto>(getSalvarAdminConfiguracoesUrl(), {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(parametrosDto),
   });
 };

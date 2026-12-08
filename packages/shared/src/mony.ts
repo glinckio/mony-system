@@ -130,7 +130,7 @@ export const esquemaMensagemMony = z
     arquivoId: z.uuid().optional(),
   })
   .refine(({ texto, arquivoId }) => (texto === undefined) !== (arquivoId === undefined), {
-    message: 'Mande o texto ou o áudio',
+    error: 'Mande o texto ou o áudio',
   });
 
 export type DadosMensagemMony = z.infer<typeof esquemaMensagemMony>;

@@ -207,7 +207,7 @@ const esquemaFaixas = z
   .array(z.number().int().min(1).max(100))
   .max(MAXIMO_FAIXAS_ALERTA)
   .refine((faixas) => new Set(faixas).size === faixas.length, {
-    message: 'Faixas de alerta sem repetição',
+    error: 'Faixas de alerta sem repetição',
   });
 
 export const esquemaFatura = z.object({
@@ -326,7 +326,7 @@ export const esquemaPagamentoFatura = z.object({
   /** O pagamento já aconteceu: data futura não vale. */
   data: z
     .string()
-    .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' })
+    .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' })
     .optional(),
   /** `null` registra sem conta (não mexe em saldo de conta). */
   contaId: z.uuid().nullable().optional(),

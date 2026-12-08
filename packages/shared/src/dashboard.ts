@@ -50,7 +50,7 @@ export function periodoDoDashboard(
 
 const esquemaData = z
   .string()
-  .refine(ehDataCalendario, { message: 'Data de calendário no formato AAAA-MM-DD' });
+  .refine(ehDataCalendario, { error: 'Data de calendário no formato AAAA-MM-DD' });
 
 export const esquemaConsultaDashboard = z
   .object({
