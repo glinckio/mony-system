@@ -31,6 +31,15 @@ overrides:
   # 2026-11-24), corrigido no 3.22.1; vem pela @prisma/config e pelo @hookform/resolvers. Tirar
   # quando os dois subirem os deles.
   effect: 3.22.1
+  # Falhas publicadas no início de dezembro de 2026 (T-HOTFIX de 2026-12-08), que barram o
+  # `pnpm audit` também na `main`: cross-spawn < 7.1.1 (crítica GHSA-ghv9-86vm-4v8m, e
+  # GHSA-m6qr-m48x-3xhh e GHSA-w3gc-668g-rf8f), pela CLI do Prisma e do React Native; engine.io
+  # < 6.6.13 (GHSA-v775-f652-7rv6, GHSA-c8pq-854x-25q2), pelo socket.io 4.8; e ws (GHSA-37g9-w4hg-h9qr)
+  # nas linhas 7 e 8, pelo engine.io e pelo React Native. Tirar cada um quando quem o traz subir a dele.
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
+  'engine.io@<6.6.13': 6.6.13
+  'ws@>=8.0.0 <8.23.0': 8.23.1
+  'ws@>=7.0.0 <7.5.14': 7.5.14
 # Falhas altas sem versão corrigida publicada em 17/10/2026 (`pnpm audit`, T-144d). As duas estão
 # em ferramentas que rodam só no desenvolvimento e no build, não no app nem na API. Rever a cada SDK
 # do Expo e tirar daqui quando sair a correção.
