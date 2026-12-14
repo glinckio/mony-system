@@ -889,9 +889,10 @@ describe('chat da Mony (PoC T-020, rascunho da T-061)', () => {
         );
         renderizar();
 
-        fireEvent.press(
-          await screen.findByRole('button', { name: 'Quanto gastei este mês?' }, ESPERA),
-        );
+        // T-017c: os atalhos ficam só com a altura deles, sem abrir um vão acima do campo.
+        await screen.findByRole('button', { name: 'Quanto gastei este mês?' }, ESPERA);
+        expect(screen.getByLabelText('Sugestões')).toHaveStyle({ flexGrow: 0 });
+        fireEvent.press(screen.getByRole('button', { name: 'Quanto gastei este mês?' }));
         expect(
           await screen.findByText('Você gastou R$ 1.234,00 em outubro.', {}, ESPERA),
         ).toBeOnTheScreen();

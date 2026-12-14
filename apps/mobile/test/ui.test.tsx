@@ -21,6 +21,7 @@ import {
   digitosParaCentavos,
   Erro,
   Etiqueta,
+  EvitaTeclado,
   Folha,
   Segmentado,
   Skeleton,
@@ -285,6 +286,16 @@ describe('AnelProgresso', () => {
       screen.getByRole('progressbar', { name: '2 de 5 passos feitos' }),
     ).toHaveAccessibilityValue({ min: 0, max: 5, now: 2 });
     expect(screen.getByText('2/5')).toBeOnTheScreen();
+  });
+});
+
+describe('EvitaTeclado (T-017c)', () => {
+  it('mede a posição na tela, para a margem do teclado contar a área segura de cima', () => {
+    render(<EvitaTeclado testID="evita" />);
+    expect(screen.getByTestId('evita').props).toMatchObject({
+      behavior: 'padding',
+      automaticOffset: true,
+    });
   });
 });
 
