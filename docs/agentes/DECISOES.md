@@ -1326,3 +1326,9 @@ Contexto: o CI do #198 quebrou em três jobs. Decisões:
 - **Cliente da API regerado**: o Orval 8.51 escreve um `getHeaders` por arquivo em vez de um por função; o contrato é o mesmo.
 Reversível: sim.
 
+## 2026-12-14 — T-017c — Teclado aberto no chat da Mony (iPhone)
+Contexto: print do dono no iPhone: com o teclado aberto, a caixa de mensagem da Mony ficava quase toda embaixo do teclado, e havia um vão vazio entre os atalhos e ela. Duas causas. Decisões:
+- **`automaticOffset` no `EvitaTeclado`** (padrão ligado): o `KeyboardAvoidingView` do `react-native-keyboard-controller` calcula a margem pela posição da view dentro do pai (`onLayout`), e no chat ela fica abaixo da área segura do topo (a `Tela` usa `SafeAreaView` no topo): a margem saía menor exatamente nessa altura (uns 50 pt no iPhone). Com `automaticOffset`, a biblioteca pega a posição na janela pelo nativo (iOS e Android). Na `Folha` (modal a partir do topo) não muda nada. Alternativa: `keyboardVerticalOffset` com a área segura de cima, que quebra se a tela ganhar cabeçalho.
+- **Atalhos com `flexGrow: 0`** (no `style`, que o teste enxerga; a classe só vira estilo no Metro): a `ScrollView` do React Native tem `flexGrow: 1` por padrão, inclusive na horizontal; os atalhos dividiam a altura com a conversa (`flex-1`) e abriam o vão. Agora ficam só com a altura dos chips.
+Reversível: sim (`automaticOffset={false}` no uso).
+

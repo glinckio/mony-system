@@ -46,8 +46,10 @@ type PropsEvitaTeclado = Omit<ComponentProps<typeof KeyboardAvoidingView>, 'beha
 
 /**
  * Sobe o conteúdo junto com o teclado (o rodapé fixo, a caixa de mensagem, a folha): o espaço do
- * teclado vira margem embaixo, nos dois sistemas.
+ * teclado vira margem embaixo, nos dois sistemas. A margem sai de onde a view está na tela
+ * (`automaticOffset`, T-017c): sem isso a biblioteca usa a posição dentro do pai, e na aba da Mony,
+ * abaixo da área segura do topo, faltava essa altura e o teclado cobria a caixa de mensagem.
  */
-export function EvitaTeclado(props: PropsEvitaTeclado) {
-  return <KeyboardAvoidingView behavior="padding" {...props} />;
+export function EvitaTeclado({ automaticOffset = true, ...props }: PropsEvitaTeclado) {
+  return <KeyboardAvoidingView behavior="padding" automaticOffset={automaticOffset} {...props} />;
 }
