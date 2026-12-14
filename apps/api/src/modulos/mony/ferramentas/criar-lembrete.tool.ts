@@ -25,7 +25,9 @@ const esquema = z.object({
     .trim()
     .min(1)
     .max(TAMANHO_MAXIMO_TITULO_LEMBRETE)
-    .describe('O que lembrar, curto e com verbo: "Pagar o IPVA".'),
+    .describe(
+      'O que lembrar, curto, com verbo e escrito por você: "Pagar o IPVA". Sem hesitação, sem o seu nome e, se a pessoa se corrigiu, só com a versão corrigida.',
+    ),
   data: campos.data.describe(
     'Data do aviso (o primeiro, se repete), AAAA-MM-DD, a partir de "Hoje" no contexto.',
   ),

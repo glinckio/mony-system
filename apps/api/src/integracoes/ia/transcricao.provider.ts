@@ -2,6 +2,11 @@
 export interface PedidoTranscricao {
   url: string;
   tipoConteudo: string;
+  /**
+   * Nomes que o provedor deve reconhecer, quando ele aceita dica de vocabulário: o nome da Mony e
+   * os nomes que a pessoa usa (os cartões). Sem eles, só o vocabulário do modelo.
+   */
+  termos?: readonly string[];
   /** Cancela a chamada quando o app fecha a conexão ou o tempo acaba. */
   sinal?: AbortSignal;
 }

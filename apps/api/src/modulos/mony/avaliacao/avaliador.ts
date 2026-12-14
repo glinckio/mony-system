@@ -11,15 +11,24 @@ import {
 } from '@mony/shared/mony';
 import { normalizar } from '@mony/shared/rascunhos';
 
+import {
+  ArmazenamentoArquivos,
+  INICIO_DA_EXTENSAO,
+} from '../../../core/arquivos/armazenamento-arquivos';
 import { Clock } from '../../../core/clock/clock';
 import type { Contexto } from '../../../core/contexto/contexto';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { ChamadaFerramenta } from '../../../integracoes/ia/llm.provider';
+import { TranscricaoProvider } from '../../../integracoes/ia/transcricao.provider';
+import { ArquivosService } from '../../arquivos/arquivos.service';
 import { CategoriasService } from '../../categorias/categorias.service';
 import type { ResultadoAvaliacao } from '../config.service';
 import { RegistroFerramentas } from '../ferramentas/registro';
 import { PreferenciasService } from '../preferencias.service';
-import type { CasoAvaliacao, Esperado } from './casos';
+import type { CasoAvaliacao, Esperado, TrechosEsperados } from './casos';
+
+/** O "áudio" das frases de voz: só o começo de um m4a, o bastante para o arquivo ser aceito. */
+const AUDIO_DA_AVALIACAO = INICIO_DA_EXTENSAO.m4a;
 
 /** O que aconteceu com uma frase: as ferramentas chamadas, os componentes e o texto. */
 export interface Observado {
@@ -42,17 +51,21 @@ export function conferir(espera: Esperado, observado: Observado): string[] {
       const aceitos = typeof esperada.nome === 'string' ? [esperada.nome] : esperada.nome;
       const candidatas = observado.chamadas.filter(({ nome }) => aceitos.includes(nome));
       const rotulo = aceitos.join(' ou ');
+      const comArgs = candidatas.filter(({ entrada }) => contem(entrada, esperada.args ?? {}));
       if (candidatas.length === 0) {
         motivos.push(`faltou ${rotulo} (veio ${nomes.join(', ') || 'nenhuma'})`);
-      } else if (
-        esperada.args &&
-        !candidatas.some(({ entrada }) => contem(entrada, esperada.args ?? {}))
-      ) {
+      } else if (comArgs.length === 0) {
         motivos.push(
           `${rotulo} sem ${JSON.stringify(esperada.args)} (veio ${candidatas
             .map(({ entrada }) => JSON.stringify(entrada))
             .join('; ')})`,
         );
+      } else if (esperada.textos) {
+        const textos = esperada.textos;
+        const faltas = comArgs.map(({ entrada }) => trechosQueFaltam(entrada, textos));
+        if (!faltas.some((lista) => lista.length === 0)) {
+          motivos.push(...(faltas[0] ?? []).map((falta) => `${rotulo}: ${falta}`));
+        }
       }
     }
   }
@@ -91,6 +104,31 @@ export function conferir(espera: Esperado, observado: Observado): string[] {
   return motivos;
 }
 
+/** O que falta (ou sobra) nos campos de texto da entrada de uma ferramenta. */
+function trechosQueFaltam(
+  entrada: unknown,
+  textos: Readonly<Record<string, TrechosEsperados>>,
+): string[] {
+  const faltas: string[] = [];
+  for (const [campo, { contem: precisa = [], naoContem: proibidos = [] }] of Object.entries(
+    textos,
+  )) {
+    const valor =
+      entrada !== null && typeof entrada === 'object'
+        ? (entrada as Record<string, unknown>)[campo]
+        : undefined;
+    const texto = typeof valor === 'string' ? plano(valor) : '';
+    const mostrado = typeof valor === 'string' ? `"${valor}"` : 'vazio';
+    for (const trecho of precisa) {
+      if (!texto.includes(plano(trecho))) faltas.push(`${campo} ${mostrado} não diz "${trecho}"`);
+    }
+    for (const trecho of proibidos) {
+      if (texto.includes(plano(trecho))) faltas.push(`${campo} ${mostrado} diz "${trecho}"`);
+    }
+  }
+  return faltas;
+}
+
 /** Sem acento, caixa nem espaço especial (o "R$ 10,00" tem espaço que não quebra). */
 function plano(texto: string): string {
   return normalizar(texto).replace(/\s+/g, ' ');
@@ -111,7 +149,8 @@ function contem(valor: unknown, esperado: unknown): boolean {
 /**
  * Roda as frases contra a app (a conversa de verdade, com o modelo configurado): um usuário novo
  * por frase, com o estado do caso, e apaga os usuários no fim. As frases rodam uma por vez; as
- * chamadas de ferramenta são anotadas no registro.
+ * chamadas de ferramenta são anotadas no registro. As frases de áudio vão como mensagem de voz,
+ * com a entrada no lugar da transcrição: o que se avalia é a Mony, não o provedor de fala.
  */
 export async function avaliar(
   app: NestFastifyApplication,
@@ -125,6 +164,13 @@ export async function avaliar(
     chamadas.push(chamada);
     return executar(contexto, chamada);
   };
+  const transcritor = app.get(TranscricaoProvider, { strict: false });
+  const transcrever = transcritor.transcrever.bind(transcritor);
+  const audio: Audios = { transcricao: null, chaves: [] };
+  transcritor.transcrever = (pedido) =>
+    audio.transcricao === null
+      ? transcrever(pedido)
+      : Promise.resolve({ texto: audio.transcricao, duracaoSegundos: null });
   const usuarios: string[] = [];
   const resultados: ResultadoAvaliacao['casos'] = [];
   try {
@@ -135,7 +181,7 @@ export async function avaliar(
         const usuario = await cadastrar(app);
         usuarios.push(usuario.usuarioId);
         await prepararEstado(app, usuario, caso);
-        observado = { ...(await conversar(app, usuario, caso.entrada)), chamadas: [...chamadas] };
+        observado = { ...(await conversar(app, usuario, caso, audio)), chamadas: [...chamadas] };
       } catch (erro) {
         observado = {
           chamadas: [...chamadas],
@@ -149,9 +195,12 @@ export async function avaliar(
     }
   } finally {
     registro.executar = executar;
+    transcritor.transcrever = transcrever;
     await app
       .get(PrismaService, { strict: false })
       .cliente.usuario.deleteMany({ where: { id: { in: usuarios } } });
+    const armazenamento = app.get(ArmazenamentoArquivos, { strict: false });
+    await Promise.allSettled(audio.chaves.map((chave) => armazenamento.apagar(chave)));
   }
   const aprovados = resultados.filter(({ passou }) => passou).length;
   return {
@@ -167,6 +216,34 @@ export async function avaliar(
 interface UsuarioAvaliacao {
   usuarioId: string;
   acesso: string;
+}
+
+/** A transcrição fixada da frase de áudio da vez e os arquivos enviados, apagados no fim. */
+interface Audios {
+  transcricao: string | null;
+  chaves: string[];
+}
+
+/** Envia o "áudio" da frase como o app faria (anexo + arquivo no armazenamento). Devolve o id. */
+async function enviarAudio(
+  app: NestFastifyApplication,
+  usuario: UsuarioAvaliacao,
+  audios: Audios,
+): Promise<string> {
+  const contexto: Contexto = { usuarioId: usuario.usuarioId, origem: 'app' };
+  const { id } = await app.get(ArquivosService, { strict: false }).preparar(contexto, {
+    tipo: 'audio',
+    tipoConteudo: 'audio/mp4',
+    tamanho: AUDIO_DA_AVALIACAO.byteLength,
+  });
+  const { arquivoUrl } = await app
+    .get(PrismaService, { strict: false })
+    .cliente.anexo.findUniqueOrThrow({ where: { id }, select: { arquivoUrl: true } });
+  audios.chaves.push(arquivoUrl);
+  await app
+    .get(ArmazenamentoArquivos, { strict: false })
+    .gravar(arquivoUrl, AUDIO_DA_AVALIACAO, 'audio/mp4');
+  return id;
 }
 
 async function cadastrar(app: NestFastifyApplication): Promise<UsuarioAvaliacao> {
@@ -263,14 +340,23 @@ async function prepararEstado(
 async function conversar(
   app: NestFastifyApplication,
   usuario: UsuarioAvaliacao,
-  texto: string,
+  caso: CasoAvaliacao,
+  audios: Audios,
 ): Promise<Omit<Observado, 'chamadas'>> {
-  const resposta = await app.inject({
-    method: 'POST',
-    url: '/v1/mony/mensagens',
-    headers: { authorization: `Bearer ${usuario.acesso}` },
-    payload: { texto },
-  });
+  const payload = caso.audio
+    ? { arquivoId: await enviarAudio(app, usuario, audios) }
+    : { texto: caso.entrada };
+  audios.transcricao = caso.audio ? caso.entrada : null;
+  const resposta = await app
+    .inject({
+      method: 'POST',
+      url: '/v1/mony/mensagens',
+      headers: { authorization: `Bearer ${usuario.acesso}` },
+      payload,
+    })
+    .finally(() => {
+      audios.transcricao = null;
+    });
   const eventos = new LeitorSse()
     .ler(resposta.body)
     .map(eventoMonyDoSse)

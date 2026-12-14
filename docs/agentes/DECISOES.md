@@ -1332,3 +1332,11 @@ Contexto: print do dono no iPhone: com o teclado aberto, a caixa de mensagem da 
 - **Atalhos com `flexGrow: 0`** (no `style`, que o teste enxerga; a classe só vira estilo no Metro): a `ScrollView` do React Native tem `flexGrow: 1` por padrão, inclusive na horizontal; os atalhos dividiam a altura com a conversa (`flex-1`) e abriam o vão. Agora ficam só com a altura dos chips.
 Reversível: sim (`automaticOffset={false}` no uso).
 
+## 2026-12-14 — T-064a — Áudio: "Money" e título copiado da transcrição
+Contexto: o cliente reclamou de um áudio ("Mony, criar um lembrete pra assar o cookie do… sim, do João, às 3 horas") que virou a transcrição "Money, um é criar um lembrete para poder assar o cookie do Sim. Do João, às 3 horas." e o lembrete "Assar o cookie do Sim. Do João". A data e a hora saíram certas. Decisões:
+- **Dica de vocabulário na Deepgram** (`keyterm`, aceito no `nova-3` em português): "Mony" e os nomes dos cartões da pessoa. Cada termo num parâmetro (separados por vírgula a Deepgram trata como um termo só, sem erro); até 50 termos e 1.000 caracteres, longe do teto de 500 tokens, que devolve erro. As categorias ficam de fora: são palavras comuns.
+- **`AVISO_AUDIO` no contexto do modelo**, só quando a mensagem é de áudio, no mesmo bloco do contexto do usuário (não muda os pontos de cache). Fica no código, e não no prompt do painel, para valer com qualquer versão ativa de `mony_config`.
+- **Títulos limpos**: a regra também está no prompt do código e nas descrições do `titulo` de `criar_lembrete` e `criar_compromisso` (código, o painel não troca). Uma versão ativa no painel precisa da regra do prompt numa versão nova.
+- **Avaliação com áudio**: o caso pode ter `audio: true` (vai como mensagem de voz, com a entrada no lugar da transcrição, sem chamar o provedor) e `textos` por campo da ferramenta (trechos que o título precisa ter ou não pode ter). Casos `audio-lembrete-com-autocorrecao` (a frase do cliente) e `audio-compromisso-com-hesitacao`. Caso de áudio não pode ser `regra` (o CI das regras roda sem armazenamento de arquivos).
+- Se a transcrição continuar ruim com a dica, o próximo passo é comparar provedores com uns 20 áudios reais do cliente, atrás do mesmo `TranscricaoProvider`.
+Reversível: sim.

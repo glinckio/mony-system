@@ -30,6 +30,12 @@ function dataPorExtenso(data: DataCalendario): string {
 
 const reais = (centavos: number) => formatarCentavos(centavos);
 
+/**
+ * Os nomes que a transcrição do áudio precisa acertar, antes dos da pessoa: o da própria Mony (sem
+ * dica, vira "Money").
+ */
+export const TERMOS_FIXOS_TRANSCRICAO = ['Mony'] as const;
+
 /** Quantas preferências aprendidas vão no contexto (doc 08). */
 const PREFERENCIAS_NO_CONTEXTO = 10;
 
@@ -57,6 +63,16 @@ export class ContextoMonyService {
     private readonly preferencias: PreferenciasService,
     private readonly clock: Clock,
   ) {}
+
+  /**
+   * Dica de vocabulário para transcrever o áudio da pessoa (doc 08): o nome da Mony e os nomes dos
+   * cartões dela ("Nubank", "C6"), que o modelo de fala não conhece ou confunde. As categorias
+   * ficam de fora: são palavras comuns, que ele já acerta.
+   */
+  async termosDaTranscricao(contexto: Contexto): Promise<string[]> {
+    const cartoes = await this.cartoes.listar(contexto);
+    return [...TERMOS_FIXOS_TRANSCRICAO, ...cartoes.itens.map(({ nome }) => nome)];
+  }
 
   async montar(contexto: Contexto): Promise<string> {
     const usuarioId = usuarioDoContexto(contexto);
