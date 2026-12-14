@@ -9,6 +9,37 @@ import {
 /** Pre-recorded da Deepgram (https://developers.deepgram.com/reference/listen-file). */
 export const URL_DEEPGRAM = 'https://api.deepgram.com/v1/listen';
 
+/**
+ * Keyterm prompting (https://developers.deepgram.com/docs/keyterm): a Deepgram aceita até 500
+ * tokens de termos por pedido e recusa o pedido acima disso. Ficamos bem abaixo, pelo tamanho do
+ * texto (um token tem uns 3 a 4 caracteres), e com no máximo 50 termos, como ela recomenda.
+ */
+export const MAXIMO_TERMOS = 50;
+export const MAXIMO_CARACTERES_TERMOS = 1_000;
+/** Termo acima disso não é nome, é frase: fica de fora. */
+const MAXIMO_CARACTERES_TERMO = 40;
+
+/**
+ * Os termos que vão à Deepgram: sem espaço sobrando, sem repetir (sem olhar a caixa), sem os
+ * compridos demais, na ordem em que vieram, até os limites.
+ */
+export function termosParaDeepgram(termos: readonly string[]): string[] {
+  const vistos = new Set<string>();
+  const escolhidos: string[] = [];
+  let caracteres = 0;
+  for (const bruto of termos) {
+    const termo = bruto.replace(/\s+/g, ' ').trim();
+    const chave = termo.toLocaleLowerCase('pt-BR');
+    if (termo === '' || termo.length > MAXIMO_CARACTERES_TERMO || vistos.has(chave)) continue;
+    if (escolhidos.length >= MAXIMO_TERMOS) break;
+    if (caracteres + termo.length > MAXIMO_CARACTERES_TERMOS) break;
+    vistos.add(chave);
+    escolhidos.push(termo);
+    caracteres += termo.length;
+  }
+  return escolhidos;
+}
+
 interface RespostaDeepgram {
   metadata?: { duration?: number };
   results?: { channels?: { alternatives?: { transcript?: string }[] }[] };
@@ -16,7 +47,9 @@ interface RespostaDeepgram {
 
 /**
  * Deepgram, áudio já gravado: manda a URL assinada do S3 (a Deepgram baixa o arquivo) e recebe o
- * texto em português, com pontuação. 429 e 5xx são transitórios; 4xx é pedido errado.
+ * texto em português, com pontuação. Os termos do pedido vão como `keyterm`, um parâmetro por
+ * termo (separar por vírgula faz a Deepgram tratar tudo como um termo só, sem erro). 429 e 5xx são
+ * transitórios; 4xx é pedido errado.
  */
 export class TranscricaoDeepgram extends TranscricaoProvider {
   constructor(
@@ -34,6 +67,9 @@ export class TranscricaoDeepgram extends TranscricaoProvider {
       smart_format: 'true',
       punctuate: 'true',
     });
+    for (const termo of termosParaDeepgram(pedido.termos ?? [])) {
+      parametros.append('keyterm', termo);
+    }
     let resposta: Response;
     try {
       resposta = await this.buscar(`${URL_DEEPGRAM}?${parametros.toString()}`, {

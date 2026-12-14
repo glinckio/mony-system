@@ -23,7 +23,9 @@ const esquema = z.object({
     .trim()
     .min(1)
     .max(TAMANHO_MAXIMO_TITULO_COMPROMISSO)
-    .describe('O compromisso, curto: "Dentista", "Reunião com a Bia".'),
+    .describe(
+      'O compromisso, curto e escrito por você: "Dentista", "Reunião com a Bia". Sem hesitação, sem o seu nome e, se a pessoa se corrigiu, só com a versão corrigida.',
+    ),
   data: campos.data.describe('Dia do compromisso, AAAA-MM-DD, a partir de "Hoje" no contexto.'),
   hora: z
     .string()

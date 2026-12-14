@@ -4,7 +4,13 @@ import { validarAmbiente } from '../src/core/config/ambiente';
 import type { Configuracao } from '../src/core/config/configuracao';
 import { criarProvedorTranscricao } from '../src/integracoes/ia/ia.module';
 import type { Buscar } from '../src/integracoes/ia/llm-anthropic';
-import { TranscricaoDeepgram, URL_DEEPGRAM } from '../src/integracoes/ia/transcricao-deepgram';
+import {
+  MAXIMO_CARACTERES_TERMOS,
+  MAXIMO_TERMOS,
+  TranscricaoDeepgram,
+  termosParaDeepgram,
+  URL_DEEPGRAM,
+} from '../src/integracoes/ia/transcricao-deepgram';
 import { TRANSCRICAO_FAKE, TranscricaoFake } from '../src/integracoes/ia/transcricao-fake';
 import { ErroTranscricao } from '../src/integracoes/ia/transcricao.provider';
 
@@ -48,6 +54,51 @@ describe('TranscricaoDeepgram', () => {
       signal: controle.signal,
     });
     expect(JSON.parse(opcoes?.body as string)).toEqual({ url: pedido.url });
+  });
+
+  it('os termos vão como keyterm, um parâmetro por termo', async () => {
+    const buscar = vi.fn<Buscar>(() =>
+      Promise.resolve(json({ results: { channels: [{ alternatives: [{ transcript: 'oi' }] }] } })),
+    );
+
+    await new TranscricaoDeepgram('k', 'nova-3', buscar).transcrever({
+      ...pedido,
+      termos: ['Mony', 'Nubank', 'C6 Bank'],
+    });
+
+    const endereco = new URL(String(buscar.mock.calls[0]?.[0]));
+    expect(endereco.searchParams.getAll('keyterm')).toEqual(['Mony', 'Nubank', 'C6 Bank']);
+    // Separados por vírgula, a Deepgram trataria tudo como um termo só, sem erro.
+    expect(endereco.search).not.toContain('%2C');
+    expect(endereco.searchParams.get('model')).toBe('nova-3');
+  });
+
+  it('sem termos, nenhum keyterm', async () => {
+    const buscar = vi.fn<Buscar>(() =>
+      Promise.resolve(json({ results: { channels: [{ alternatives: [{ transcript: 'oi' }] }] } })),
+    );
+
+    await new TranscricaoDeepgram('k', 'nova-3', buscar).transcrever({ ...pedido, termos: [] });
+
+    expect(new URL(String(buscar.mock.calls[0]?.[0])).searchParams.has('keyterm')).toBe(false);
+  });
+
+  it('termos: sem repetir, sem vazios nem frases, até os limites da Deepgram', () => {
+    expect(
+      termosParaDeepgram(['Mony', ' nubank ', 'Nubank', '', '  ', 'Cartão   da  Ana']),
+    ).toEqual(['Mony', 'nubank', 'Cartão da Ana']);
+    expect(termosParaDeepgram(['Mony', 'x'.repeat(41)])).toEqual(['Mony']);
+
+    const muitos = Array.from({ length: 80 }, (_, indice) => `Cartão ${String(indice)}`);
+    expect(termosParaDeepgram(muitos)).toHaveLength(MAXIMO_TERMOS);
+
+    const compridos = Array.from(
+      { length: 50 },
+      (_, indice) => `${'y'.repeat(37)}${String(indice).padStart(3, '0')}`,
+    );
+    const escolhidos = termosParaDeepgram(compridos);
+    expect(escolhidos.join('').length).toBeLessThanOrEqual(MAXIMO_CARACTERES_TERMOS);
+    expect(escolhidos).toEqual(compridos.slice(0, escolhidos.length));
   });
 
   it('sem fala, o texto vem vazio', async () => {

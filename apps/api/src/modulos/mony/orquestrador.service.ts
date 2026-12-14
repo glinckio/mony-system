@@ -46,6 +46,20 @@ const ARQUIVO_JA_ENVIADO = 'Este arquivo já foi enviado.';
 const TIPO_DA_MENSAGEM = { audio: 'audio', imagem: 'imagem', pdf: 'pdf' } as const;
 /** Tempo máximo da transcrição de um áudio (até 10 minutos de fala). */
 const TEMPO_LIMITE_TRANSCRICAO_MS = 60_000;
+/**
+ * Vai no contexto do modelo quando a mensagem veio de áudio. Fica no código, e não no prompt do
+ * painel, para valer em qualquer versão ativa: a transcrição erra nomes, faz das pausas pontos e
+ * mantém hesitações e autocorreções, e o modelo copiava isso no título do lembrete.
+ */
+export const AVISO_AUDIO = [
+  '',
+  '- A mensagem do usuário veio de um áudio, transcrito automaticamente. Pode ter palavras',
+  '  trocadas ("Money" é Mony, você), pausas que viraram ponto, hesitações ("é", "hum", "tipo") e',
+  '  autocorreções ("da Ana. Não, da Bia" é "da Bia"). Entenda o que a pessoa quis dizer e não',
+  '  copie a transcrição: título e descrição que você gravar saem curtos e limpos, sem o seu nome,',
+  '  sem hesitação e só com a versão corrigida. Se o valor, a data ou a hora não fizerem sentido,',
+  '  pergunte antes de gravar.',
+].join('\n');
 
 /** O que uma chamada ao modelo produziu. */
 interface Rodada {
@@ -330,9 +344,14 @@ export class MonyOrquestrador {
       });
     let texto: string;
     try {
-      const audio = await this.arquivos.arquivoParaMony(contexto, anexoId);
+      // O nome da Mony e os dos cartões vão como dica de vocabulário ("Money" → "Mony").
+      const [audio, termos] = await Promise.all([
+        this.arquivos.arquivoParaMony(contexto, anexoId),
+        this.contextoMony.termosDaTranscricao(contexto),
+      ]);
       ({ texto } = await this.transcricao.transcrever({
         ...audio,
+        termos,
         sinal: sinal ? AbortSignal.any([sinal, tempo]) : tempo,
       }));
     } catch (erro) {
@@ -394,10 +413,11 @@ export class MonyOrquestrador {
       rascunho === null
         ? ''
         : `\n- Lançamento em andamento (rascunho): ${rascunho} Se a mensagem responde a ele, peça para a pessoa tocar num dos botões que aparecem abaixo da sua resposta; não comece outro lançamento (RN-085).`;
+    const deAudio = pergunta.tipo === 'audio' ? AVISO_AUDIO : '';
     // T-068: o prompt, as descrições e o modelo da versão ativa de `mony_config`.
     const config = await this.config.ativa();
     const pedido: Omit<PedidoLlm, 'sinal'> = {
-      sistema: [config.promptSistema, contextoUsuario + emAndamento],
+      sistema: [config.promptSistema, contextoUsuario + emAndamento + deAudio],
       ferramentas: this.ferramentas.paraModelo(config.descricoes),
       mensagens,
       ...(config.modelo === null ? {} : { modelo: config.modelo }),

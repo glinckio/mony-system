@@ -120,11 +120,44 @@ describe('avaliação da Mony: conferir (T-068)', () => {
     ]);
   });
 
+  it('trechos de um campo de texto da ferramenta: o título vem limpo', () => {
+    const espera = {
+      ferramentas: [
+        {
+          nome: 'criar_lembrete',
+          args: { hora: '15:00' },
+          textos: { titulo: { contem: ['cookie', 'JOÃO'], naoContem: ['money', 'sim'] } },
+        },
+      ],
+    };
+    const lembrete = (titulo: unknown, hora = '15:00') =>
+      observado({
+        chamadas: [{ id: '1', nome: 'criar_lembrete', entrada: { titulo, hora } }],
+      });
+
+    expect(conferir(espera, lembrete('Assar o cookie do Joao'))).toEqual([]);
+    expect(conferir(espera, lembrete('Money, assar o cookie do Sim. Do João'))).toEqual([
+      'criar_lembrete: titulo "Money, assar o cookie do Sim. Do João" diz "money"',
+      'criar_lembrete: titulo "Money, assar o cookie do Sim. Do João" diz "sim"',
+    ]);
+    expect(conferir(espera, lembrete(undefined))).toEqual([
+      'criar_lembrete: titulo vazio não diz "cookie"',
+      'criar_lembrete: titulo vazio não diz "JOÃO"',
+    ]);
+    // Os argumentos vêm antes: com a hora errada, o motivo é a hora.
+    expect(conferir(espera, lembrete('Assar o cookie do João', '03:00'))).toEqual([
+      'criar_lembrete sem {"hora":"15:00"} (veio {"titulo":"Assar o cookie do João","hora":"03:00"})',
+    ]);
+  });
+
   it('os casos têm ids únicos e há casos por regra e pelo modelo', () => {
     const ids = CASOS_AVALIACAO.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(CASOS_AVALIACAO.some(({ regra }) => regra)).toBe(true);
     expect(CASOS_AVALIACAO.some(({ regra }) => !regra)).toBe(true);
+    // As frases de áudio vão ao modelo: as de regra rodam no CI sem armazenamento de arquivos.
+    expect(CASOS_AVALIACAO.some(({ audio }) => audio)).toBe(true);
+    expect(CASOS_AVALIACAO.filter(({ audio, regra }) => audio && regra)).toEqual([]);
   });
 });
 

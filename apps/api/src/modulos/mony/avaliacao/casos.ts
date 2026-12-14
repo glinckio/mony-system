@@ -12,6 +12,11 @@ export interface CasoAvaliacao {
   estado?: EstadoAvaliacao;
   /** Resolvido por regra, sem o modelo: roda em todo CI. */
   regra?: boolean;
+  /**
+   * A entrada é a transcrição de um áudio, do jeito que o provedor de fala devolve: a frase vai
+   * como mensagem de voz, com esse texto no lugar da transcrição (sem chamar o provedor).
+   */
+  audio?: boolean;
   espera: Esperado;
 }
 
@@ -35,6 +40,13 @@ export interface ChamadaEsperada {
   nome: string | readonly string[];
   /** Só os campos que importam; o resto da entrada pode ser qualquer coisa. */
   args?: Readonly<Record<string, unknown>>;
+  /** Trechos de um campo de texto da entrada (sem acento e caixa): o título, a descrição. */
+  textos?: Readonly<Record<string, TrechosEsperados>>;
+}
+
+export interface TrechosEsperados {
+  contem?: readonly string[];
+  naoContem?: readonly string[];
 }
 
 export interface Esperado {
@@ -166,6 +178,43 @@ export const CASOS_AVALIACAO: readonly CasoAvaliacao[] = [
       ferramentas: [
         { nome: 'criar_lembrete', args: { hora: '08:00', repeticao: { frequencia: 'diaria' } } },
       ],
+    },
+  },
+  // Áudio: a transcrição como sai do provedor de fala, com "Money" no lugar de Mony, hesitações e
+  // pausas que viraram ponto. O título vem limpo, nunca a transcrição copiada.
+  {
+    id: 'audio-lembrete-com-autocorrecao',
+    entrada: 'Money, um é criar um lembrete para poder assar o cookie do Sim. Do João, às 3 horas.',
+    audio: true,
+    espera: {
+      ferramentas: [
+        {
+          nome: 'criar_lembrete',
+          args: { hora: '15:00' },
+          textos: {
+            titulo: { contem: ['cookie', 'joao'], naoContem: ['money', 'mony', 'sim', 'lembrete'] },
+          },
+        },
+      ],
+      semFerramentas: ['criar_transacao'],
+      naoContem: ['money', 'do sim'],
+    },
+  },
+  {
+    id: 'audio-compromisso-com-hesitacao',
+    entrada: 'Money, é, marca pra mim o, hum, dentista. Sexta-feira às 2 da tarde.',
+    audio: true,
+    espera: {
+      ferramentas: [
+        {
+          nome: 'criar_compromisso',
+          args: { hora: '14:00' },
+          textos: {
+            titulo: { contem: ['dentista'], naoContem: ['money', 'mony', 'hum', 'marca'] },
+          },
+        },
+      ],
+      semFerramentas: ['criar_lembrete', 'criar_transacao'],
     },
   },
   // Agenda (T-086b).

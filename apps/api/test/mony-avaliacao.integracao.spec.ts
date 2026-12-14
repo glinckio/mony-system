@@ -12,6 +12,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../src/app.module';
 import { configurarApp, criarAdaptadorFastify } from '../src/configurar-app';
+import {
+  ArmazenamentoArquivos,
+  ArmazenamentoDesligado,
+} from '../src/core/arquivos/armazenamento-arquivos';
 import { criarClientePrisma } from '../src/core/prisma/cliente';
 import { LlmFake } from '../src/integracoes/ia/llm-fake';
 import { LlmProvider } from '../src/integracoes/ia/llm.provider';
@@ -122,5 +126,31 @@ describe.runIf(ativo)('integração: prompt versionado e avaliação da Mony', (
     ).toEqual([{ modelo: 'fake' }]);
 
     await prisma.monyConfig.updateMany({ where: { versao }, data: { ativo: false } });
+  });
+
+  it('frase de áudio roda sem bucket de arquivos, como no CI, e o armazenamento volta ao fim', async () => {
+    const caso = CASOS_AVALIACAO.find(({ id }) => id === 'audio-lembrete-com-autocorrecao');
+    if (!caso) throw new Error('caso de áudio sumiu');
+    const armazenamento = app.get(ArmazenamentoArquivos);
+    expect(armazenamento).toBeInstanceOf(ArmazenamentoDesligado);
+    modelo.limpar();
+    modelo.roteirizar(
+      {
+        ferramentas: [
+          {
+            nome: 'criar_lembrete',
+            entrada: { titulo: 'Assar o cookie do João', data: '2030-01-15', hora: '15:00' },
+          },
+        ],
+      },
+      { texto: 'Pronto, te lembro às 15h.' },
+    );
+
+    const resultado = await avaliar(app, [caso], 'fake');
+
+    expect(resultado.casos).toEqual([{ id: caso.id, passou: true, motivos: [] }]);
+    await expect(armazenamento.urlDeEnvio('x.m4a', 'audio/mp4', 60)).rejects.toThrow(
+      'O envio de arquivos não está disponível agora.',
+    );
   });
 });

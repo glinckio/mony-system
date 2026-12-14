@@ -207,6 +207,7 @@ Cada PoC entrega um relatório em `docs/agentes/poc/<ID>.md` com resultado, limi
 - [x] **T-063** Preferências aprendidas e ordenação de botões (PR #60)
   - dep: T-062b · RN-081, RN-090
 - [x] **T-064** Áudio: gravação no app + `TranscricaoProvider` (PR #61)
+  - [x] **T-064a** Áudio que o cliente reclamou: "Mony" virava "Money" e o título do lembrete saía com a transcrição copiada ("Assar o cookie do Sim. Do João"). Dica de vocabulário na Deepgram (`keyterm`: Mony e os cartões), aviso de áudio no contexto do modelo, títulos limpos e frases de áudio na avaliação (PR #200)
   - dep: T-060
 - [x] **T-065** Foto, print e PDF: `ler_documento`, `importacoes_documento`, confirmação obrigatória (PR #62)
   - dep: T-062b · RN-083, RN-086

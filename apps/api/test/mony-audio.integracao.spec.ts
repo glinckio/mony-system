@@ -30,9 +30,12 @@ import { LlmProvider } from '../src/integracoes/ia/llm.provider';
 import { TranscricaoFake } from '../src/integracoes/ia/transcricao-fake';
 import { ErroTranscricao, TranscricaoProvider } from '../src/integracoes/ia/transcricao.provider';
 import {
+  AVISO_AUDIO,
   MENSAGEM_AUDIO_FALHOU,
   MENSAGEM_AUDIO_VAZIO,
 } from '../src/modulos/mony/orquestrador.service';
+import { avaliar } from '../src/modulos/mony/avaliacao/avaliador';
+import { CASOS_AVALIACAO } from '../src/modulos/mony/avaliacao/casos';
 import { CONFIG_LOCAL, ConfigMonyService } from '../src/modulos/mony/config.service';
 
 const ativo = process.env.TESTES_INTEGRACAO === '1';
@@ -224,9 +227,67 @@ describe.runIf(ativo)('integração: áudio na Mony', () => {
       papel: 'usuario',
       conteudo: 'Quanto eu gastei esse mês?',
     });
+    // O modelo sabe que o texto veio de áudio (erros de transcrição, hesitações, autocorreções).
+    expect(modelo.pedidos[0]?.sistema.at(-1)).toContain(AVISO_AUDIO);
     expect((await logsDo(usuario.usuarioId)).map(({ ferramenta }) => ferramenta)).toEqual([
       'transcricao',
       null,
+    ]);
+
+    // Mensagem escrita: sem o aviso do áudio.
+    modelo.roteirizar({ texto: 'Ainda nada.' });
+    await conversar(usuario, { texto: 'E na semana?' });
+    expect(modelo.pedidos).toHaveLength(2);
+    expect(modelo.pedidos[1]?.sistema.at(-1)).not.toContain(AVISO_AUDIO);
+  });
+
+  it('a transcrição recebe o nome da Mony e os dos cartões como dica de vocabulário', async () => {
+    const usuario = await usuarioNovo();
+    const cartao = await app.inject({
+      method: 'POST',
+      url: '/v1/cartoes',
+      headers: { authorization: `Bearer ${usuario.acesso}`, 'idempotency-key': randomUUID() },
+      payload: {
+        nome: 'Nubank',
+        limiteTotalCentavos: 500_000,
+        diaFechamento: 3,
+        diaVencimento: 10,
+        cor: '#7C3AED',
+      },
+    });
+    expect(cartao.statusCode, cartao.body).toBeLessThan(300);
+    transcricao.roteirizar({ texto: 'gastei 10', duracaoSegundos: 2 });
+
+    await conversar(usuario, { arquivoId: await audio(usuario) });
+
+    expect(transcricao.pedidos[0]?.termos).toEqual(['Mony', 'Nubank']);
+  });
+
+  it('frase de áudio da avaliação: vai como voz, com a entrada no lugar da transcrição', async () => {
+    const caso = CASOS_AVALIACAO.find(({ id }) => id === 'audio-lembrete-com-autocorrecao');
+    if (!caso) throw new Error('caso de áudio sumiu');
+    const lembrete = (titulo: string) => ({
+      ferramentas: [
+        { nome: 'criar_lembrete', entrada: { titulo, data: '2026-10-15', hora: '15:00' } },
+      ],
+    });
+
+    // O título limpo passa; a transcrição copiada no título não passa.
+    modelo.roteirizar(lembrete('Assar o cookie do João'), { texto: 'Pronto, te lembro às 15h.' });
+    const limpo = await avaliar(app, [caso], 'fake');
+    expect(limpo.casos).toEqual([{ id: caso.id, passou: true, motivos: [] }]);
+    expect(modelo.pedidos[0]?.mensagens.at(-1)).toEqual({
+      papel: 'usuario',
+      conteudo: caso.entrada,
+    });
+    expect(modelo.pedidos[0]?.sistema.at(-1)).toContain(AVISO_AUDIO);
+    // A transcrição de verdade não é chamada.
+    expect(transcricao.pedidos).toEqual([]);
+
+    modelo.roteirizar(lembrete('Assar o cookie do Sim. Do João'), { texto: 'Lembrete criado.' });
+    const copiado = await avaliar(app, [caso], 'fake');
+    expect(copiado.casos[0]?.motivos).toEqual([
+      'criar_lembrete: titulo "Assar o cookie do Sim. Do João" diz "sim"',
     ]);
   });
 
