@@ -13,6 +13,7 @@ import { normalizar } from '@mony/shared/rascunhos';
 
 import {
   ArmazenamentoArquivos,
+  ArmazenamentoMemoria,
   INICIO_DA_EXTENSAO,
 } from '../../../core/arquivos/armazenamento-arquivos';
 import { Clock } from '../../../core/clock/clock';
@@ -150,7 +151,8 @@ function contem(valor: unknown, esperado: unknown): boolean {
  * Roda as frases contra a app (a conversa de verdade, com o modelo configurado): um usuário novo
  * por frase, com o estado do caso, e apaga os usuários no fim. As frases rodam uma por vez; as
  * chamadas de ferramenta são anotadas no registro. As frases de áudio vão como mensagem de voz,
- * com a entrada no lugar da transcrição: o que se avalia é a Mony, não o provedor de fala.
+ * com a entrada no lugar da transcrição e o arquivo num armazenamento em memória: o que se avalia é
+ * a Mony, não o provedor de fala nem o S3.
  */
 export async function avaliar(
   app: NestFastifyApplication,
@@ -166,11 +168,14 @@ export async function avaliar(
   };
   const transcritor = app.get(TranscricaoProvider, { strict: false });
   const transcrever = transcritor.transcrever.bind(transcritor);
-  const audio: Audios = { transcricao: null, chaves: [] };
+  const audio: Audios = { transcricao: null };
   transcritor.transcrever = (pedido) =>
     audio.transcricao === null
       ? transcrever(pedido)
       : Promise.resolve({ texto: audio.transcricao, duracaoSegundos: null });
+  const voltarArmazenamento = armazenamentoEmMemoria(
+    app.get(ArmazenamentoArquivos, { strict: false }),
+  );
   const usuarios: string[] = [];
   const resultados: ResultadoAvaliacao['casos'] = [];
   try {
@@ -196,11 +201,10 @@ export async function avaliar(
   } finally {
     registro.executar = executar;
     transcritor.transcrever = transcrever;
+    voltarArmazenamento();
     await app
       .get(PrismaService, { strict: false })
       .cliente.usuario.deleteMany({ where: { id: { in: usuarios } } });
-    const armazenamento = app.get(ArmazenamentoArquivos, { strict: false });
-    await Promise.allSettled(audio.chaves.map((chave) => armazenamento.apagar(chave)));
   }
   const aprovados = resultados.filter(({ passou }) => passou).length;
   return {
@@ -218,17 +222,43 @@ interface UsuarioAvaliacao {
   acesso: string;
 }
 
-/** A transcrição fixada da frase de áudio da vez e os arquivos enviados, apagados no fim. */
+/** A transcrição fixada da frase de áudio da vez. */
 interface Audios {
   transcricao: string | null;
-  chaves: string[];
+}
+
+/**
+ * Põe um armazenamento em memória no lugar do da app enquanto a avaliação roda: o "áudio" das
+ * frases de voz não depende do S3 (no CI não há bucket) e não deixa arquivo para trás. Ninguém lê o
+ * arquivo, porque a transcrição é fixada. Devolve como voltar ao armazenamento de antes.
+ */
+function armazenamentoEmMemoria(armazenamento: ArmazenamentoArquivos): () => void {
+  const memoria = new ArmazenamentoMemoria();
+  const anterior = {
+    urlDeEnvio: armazenamento.urlDeEnvio.bind(armazenamento),
+    urlDeLeitura: armazenamento.urlDeLeitura.bind(armazenamento),
+    consultar: armazenamento.consultar.bind(armazenamento),
+    lerInicio: armazenamento.lerInicio.bind(armazenamento),
+    apagar: armazenamento.apagar.bind(armazenamento),
+    gravar: armazenamento.gravar.bind(armazenamento),
+  };
+  Object.assign(armazenamento, {
+    urlDeEnvio: memoria.urlDeEnvio.bind(memoria),
+    urlDeLeitura: memoria.urlDeLeitura.bind(memoria),
+    consultar: memoria.consultar.bind(memoria),
+    lerInicio: memoria.lerInicio.bind(memoria),
+    apagar: memoria.apagar.bind(memoria),
+    gravar: memoria.gravar.bind(memoria),
+  });
+  return () => {
+    Object.assign(armazenamento, anterior);
+  };
 }
 
 /** Envia o "áudio" da frase como o app faria (anexo + arquivo no armazenamento). Devolve o id. */
 async function enviarAudio(
   app: NestFastifyApplication,
   usuario: UsuarioAvaliacao,
-  audios: Audios,
 ): Promise<string> {
   const contexto: Contexto = { usuarioId: usuario.usuarioId, origem: 'app' };
   const { id } = await app.get(ArquivosService, { strict: false }).preparar(contexto, {
@@ -239,7 +269,6 @@ async function enviarAudio(
   const { arquivoUrl } = await app
     .get(PrismaService, { strict: false })
     .cliente.anexo.findUniqueOrThrow({ where: { id }, select: { arquivoUrl: true } });
-  audios.chaves.push(arquivoUrl);
   await app
     .get(ArmazenamentoArquivos, { strict: false })
     .gravar(arquivoUrl, AUDIO_DA_AVALIACAO, 'audio/mp4');
@@ -344,7 +373,7 @@ async function conversar(
   audios: Audios,
 ): Promise<Omit<Observado, 'chamadas'>> {
   const payload = caso.audio
-    ? { arquivoId: await enviarAudio(app, usuario, audios) }
+    ? { arquivoId: await enviarAudio(app, usuario) }
     : { texto: caso.entrada };
   audios.transcricao = caso.audio ? caso.entrada : null;
   const resposta = await app
