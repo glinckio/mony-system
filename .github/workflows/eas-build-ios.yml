@@ -33,9 +33,12 @@ jobs:
       TURBO_TELEMETRY_DISABLED: '1'
       EXPO_NO_TELEMETRY: '1'
       # O app.config.ts lê estes valores. O APP_ENV e as variáveis do ambiente production do EAS
-      # (EXPO_PUBLIC_API_URL e os IDs do Google) vêm do perfil `production` do eas.json.
+      # (os IDs do Google) vêm do perfil `production` do eas.json; o eas-cli lê o app.config.ts uma
+      # vez antes de trazê-las, e o perfil exige a URL da API: a do staging, a mesma com que o build
+      # 12 (do Windows) chegou ao EAS sem diferença na configuração do fingerprint.
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
       EXPO_OWNER: ${{ vars.EXPO_OWNER }}
+      EXPO_PUBLIC_API_URL: ${{ vars.STAGING_URL_API }}
     steps:
       - name: Baixar o código
         uses: actions/checkout@v7
@@ -57,10 +60,18 @@ jobs:
         run: pnpm turbo run build --filter=mobile^...
 
       - name: Instalar o EAS CLI e entrar na conta Expo
+        # A mesma versão com que o build 12 (do Windows) chegou ao EAS; com o 24.12.1 do EAS Update,
+        # o `expo config` parou na primeira rodada deste workflow.
         uses: expo/expo-github-action@v9
         with:
-          eas-version: 24.12.1
+          eas-version: 28.3.1
           token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Conferir a configuração do app (o eas-cli esconde o erro do `expo config`)
+        working-directory: apps/mobile
+        env:
+          APP_ENV: production
+        run: pnpm exec expo config --type public > /dev/null
 
       - name: Mandar o build ao EAS (o envio ao TestFlight sai quando ele terminar)
         working-directory: apps/mobile
