@@ -1340,3 +1340,12 @@ Contexto: o cliente reclamou de um áudio ("Mony, criar um lembrete pra assar o 
 - **Avaliação com áudio**: o caso pode ter `audio: true` (vai como mensagem de voz, com a entrada no lugar da transcrição, sem chamar o provedor, e o arquivo num armazenamento em memória enquanto a avaliação roda: o workflow "Avaliação da Mony" roda sem bucket, e no staging nada fica no S3) e `textos` por campo da ferramenta (trechos que o título precisa ter ou não pode ter). Casos `audio-lembrete-com-autocorrecao` (a frase do cliente) e `audio-compromisso-com-hesitacao`. Caso de áudio não pode ser `regra` (o CI das regras roda sem armazenamento de arquivos).
 - Se a transcrição continuar ruim com a dica, o próximo passo é comparar provedores com uns 20 áudios reais do cliente, atrás do mesmo `TranscricaoProvider`.
 Reversível: sim.
+
+## 2026-12-15 — T-146c — Build do iPhone pelo GitHub Actions
+Contexto: os builds 10 e 12 do iPhone, mandados do Windows do dono (`eas build --profile production`), caíram na fase "Configure expo-updates" com "Runtime version mismatch". O fingerprint do Windows lista os pacotes em `../../node_modules/<pacote>`; o do EAS (macOS), em `../../node_modules/.pnpm/<pacote>@<versão>…`. A versão nativa calculada nos dois lados nunca bate. No Linux o fingerprint sai com os caminhos do EAS (conferido com `expo-updates fingerprint:generate`). Decisões:
+- **Workflow `eas-build-ios.yml`** ("Build do iPhone (TestFlight)"), manual ou por tag `mobile-v*`, como o doc 12 já previa para a tag: `eas build --profile production --platform ios --auto-submit --non-interactive --no-wait` no `ubuntu-latest`, com o mesmo preparo do EAS Update (pnpm, Node do `.nvmrc`, pacotes do monorepo, eas-cli 24.12.1 e `EXPO_TOKEN`).
+- **`--no-wait`:** o job só entrega o build ao EAS e mostra o link; a fila do EAS chegou a 3 horas (build 10), mais que o limite do job. O envio ao TestFlight é agendado no EAS e sai quando o build termina, com a chave do App Store Connect guardada no EAS em 14/12.
+- **Sem `EXPO_PUBLIC_API_URL` no job:** no `eas build`, o eas-cli traz as variáveis do ambiente `production` do EAS antes de ler o `app.config.ts` (diferente do `eas update`, que precisa dela no job). Um valor no job diferente do EAS mudaria o fingerprint.
+- Android fica para quando houver o primeiro envio à Play (T-146).
+Alternativa: WSL no computador de quem publica. Reversível: sim.
+
