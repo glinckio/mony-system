@@ -1,0 +1,91 @@
+# Build do iPhone para o TestFlight (docs/arquitetura/12, T-146c): `eas build --profile production`
+# com o envio automático ao App Store Connect quando o build termina. Roda no Linux do GitHub, e não
+# no Windows de quem publica: com o pnpm, o Windows enxerga os pacotes em `node_modules/<pacote>` e
+# o EAS em `node_modules/.pnpm/...`, o fingerprint (`runtimeVersion`) sai diferente e o build cai
+# em "Runtime version mismatch" na fase "Configure expo-updates". No Linux os caminhos são os do EAS.
+#
+# Manual (Actions → "Build do iPhone (TestFlight)" → Run workflow) ou por tag `mobile-v*`. Usa o
+# segredo EXPO_TOKEN e as credenciais do iPhone guardadas no EAS (certificado, perfil de
+# distribuição e a chave do App Store Connect para o envio). O job só entrega o build ao EAS
+# (`--no-wait`): a fila do EAS pode levar horas, e o andamento fica no link que o job mostra.
+name: Build do iPhone (TestFlight)
+
+on:
+  push:
+    tags: ['mobile-v*']
+  workflow_dispatch:
+
+concurrency:
+  group: eas-build-ios
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: iPhone no TestFlight (EAS Build)
+    if: vars.EAS_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HUSKY: '0'
+      TURBO_TELEMETRY_DISABLED: '1'
+      EXPO_NO_TELEMETRY: '1'
+      # O app.config.ts lê estes valores. O APP_ENV e as variáveis do ambiente production do EAS
+      # (os IDs do Google) vêm do perfil `production` do eas.json; o eas-cli lê o app.config.ts uma
+      # vez antes de trazê-las, e o perfil exige a URL da API: a do staging, a mesma com que o build
+      # 12 (do Windows) chegou ao EAS sem diferença na configuração do fingerprint.
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EXPO_OWNER: ${{ vars.EXPO_OWNER }}
+      EXPO_PUBLIC_API_URL: ${{ vars.STAGING_URL_API }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      - name: Instalar pnpm (versão do packageManager) com cache do store
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Instalar Node (versão do .nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar os pacotes do monorepo que o app usa
+        run: pnpm turbo run build --filter=mobile^...
+
+      - name: Instalar o EAS CLI e entrar na conta Expo
+        # A mesma versão com que o build 12 (do Windows) chegou ao EAS; com o 24.12.1 do EAS Update,
+        # o `expo config` parou na primeira rodada deste workflow.
+        uses: expo/expo-github-action@v9
+        with:
+          eas-version: 28.3.1
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Conferir a configuração do app (o eas-cli esconde o erro do `expo config`)
+        working-directory: apps/mobile
+        env:
+          APP_ENV: production
+        run: pnpm exec expo config --type public > /dev/null
+
+      - name: Mandar o build ao EAS (o envio ao TestFlight sai quando ele terminar)
+        working-directory: apps/mobile
+        run: |
+          eas build --profile production --platform ios --auto-submit \
+            --non-interactive --no-wait --json > build.json
+          id=$(jq -r '.[0].id' build.json)
+          numero=$(jq -r '.[0].appBuildVersion // "?"' build.json)
+          endereco="https://expo.dev/accounts/${EXPO_OWNER:-monitorizze_app}/projects/monitorizze/builds/${id}"
+          echo "::notice title=Build ${numero} do iPhone no EAS::${endereco}"
+          {
+            echo "### Build ${numero} do iPhone no EAS"
+            echo
+            echo "Andamento: ${endereco}"
+            echo
+            echo "Quando o build terminar, o EAS envia ao App Store Connect e ele aparece no TestFlight depois do processamento da Apple."
+          } >> "$GITHUB_STEP_SUMMARY"
