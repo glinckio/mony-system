@@ -110,7 +110,7 @@ Legenda: **(PDF)** está na especificação · **(decisão técnica)** definido 
 - **RN-075 (PDF)** Lembretes únicos ou recorrentes (diário, semanal, mensal, anual, personalizado em formato RRULE) com canais: notificação, alarme, ligação.
 - **RN-076 (PDF)** Adiar (soneca) e marcar como feito direto da notificação. Soneca padrão de 10 minutos, com opções 10 min, 1 h, amanhã **(decisão técnica)**.
 - **RN-077 (PDF)** Lembretes e alarmes ignoram horário de silêncio.
-- **RN-078 (PDF)** Ligação é opcional, só em plano pago, com limite mensal por usuário (sugestão: 10 por mês, configurável no admin) **(confirmar com cliente: valor)**. Só para telefone verificado.
+- **RN-078 (PDF)** Ligação é opcional, só em plano pago, com limite mensal por usuário (sugestão: 10 por mês, configurável no admin) **(confirmar com cliente: valor)**. Só para telefone verificado. **Fora do app (T-161):** o dono tirou o lembrete por ligação do app em 18/12/2026. O servidor (T-122a) e o modelo de dados ficam prontos e sem uso; o que falta (T-122c) está em "Futuro" no BACKLOG.
 - **RN-079 (PDF)** Compromissos externos aparecem só para leitura. Compromissos criados pelo app (ou pela Mony) vão para a agenda padrão escolhida e podem ser editados.
 
 ## Mony

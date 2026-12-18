@@ -324,7 +324,7 @@ Cada PoC entrega um relatório em `docs/agentes/poc/<ID>.md` com resultado, limi
     - O token vem de `POST /apps-monitorados/token-evento` ao ligar o recurso (guardar no armazenamento nativo cifrado); com 401 ou 403 na abertura, parar de mandar até pedir outro. A lista sai de `GET/PUT /apps-monitorados`.
   - [ ] **T-121c** 👤 No iOS: a extensão `DeviceActivityMonitor` com o mesmo token
     - dep: T-121a, T-021 · requer Mac, iPhone e o entitlement da Apple
-- [ ] **T-122** 👤 Lembrete por ligação (`VozProvider`), telefone verificado, limite mensal
+- [x] **T-122** Lembrete por ligação (`VozProvider`), telefone verificado, limite mensal (T-122a e T-122b; saiu do app na T-161, e a T-122c foi para o Futuro)
   - dep: T-084a, T-102 · RN-078
   - O limite mensal vem do painel: `ParametrosService.obter()` → `ligacoes.limiteMensal` (T-141g).
   - Dividida para andar sem a conta no provedor de voz:
@@ -333,8 +333,6 @@ Cada PoC entrega um relatório em `docs/agentes/poc/<ID>.md` com resultado, limi
   - [x] **T-122b** No app: verificar o telefone e escolher a ligação no lembrete (PR #139)
     - dep: T-122a · docs: 04
     - Rotas prontas: `POST /me/telefone/codigo` e `/me/telefone/verificar`; o canal `ligacao` responde `RECURSO_EXIGE_PLANO_PAGO` (mostrar [Ver planos]) ou `TELEFONE_NAO_VERIFICADO` (levar à verificação). O formulário já guarda a ligação ao editar; falta a opção.
-  - [ ] **T-122c** 👤 Provedor de voz de verdade (conta e chave), webhook de status e custo em `ligacoes`, e o limite mensal confirmado pelo cliente (pergunta do doc 15)
-    - dep: T-122a · requer a conta no provedor
 - [x] **T-123a** Listas de compras na API: listas, itens, preço por NFC-e, orçamento e "Finalizar" com a despesa (PR #82)
   - dep: T-066a, T-066c · RN-070 a RN-073, RN-120 · docs: 05 (Listas de compras)
 - [x] **T-123b** Telas das listas de compras no app (desenho, página 6) (PR #83)
@@ -372,7 +370,7 @@ Cada PoC entrega um relatório em `docs/agentes/poc/<ID>.md` com resultado, limi
   - [x] **T-140e** No app: os consentimentos na tela de Permissões, com "Revogar" (dep: T-140d) · docs: 04 (PR #140)
   - [x] **T-140g** Termos de uso e política de privacidade do cliente (versão 1.0): páginas públicas `/termos` e `/privacidade` no painel, campos em aberto em `src/legal/campos.ts`, links no cadastro e no Perfil, aceite com "declaro ter 18 anos ou mais" (PR #182)
   - [ ] **T-140h** Novo aceite no app quando a versão dos termos ou da política mudar: a sessão já traz `aceitesPendentes` (RN-007), mas falta a rota para aceitar (ex.: `POST /me/aceites`) e a tela no app que bloqueia até aceitar · RN-007
-  - [ ] **T-140i** 👤 Preencher no lançamento os campos em aberto dos termos e da política (`apps/admin/src/legal/campos.ts`): data de publicação, aviso de mudança de limites ([30] dias), guarda do histórico de cobrança ([5] anos) e o país do serviço de telefonia (dep: T-122c)
+  - [ ] **T-140i** 👤 Preencher no lançamento os campos em aberto dos termos e da política (`apps/admin/src/legal/campos.ts`): data de publicação, aviso de mudança de limites ([30] dias), guarda do histórico de cobrança ([5] anos) e o país do serviço de telefonia (dep: T-122c). Os dois textos ainda falam da ligação de lembrete e do SMS, que saíram do app (T-161): tirar ou manter é decisão do cliente
 - [x] **T-141** Admin completo: usuários, assinaturas, métricas, novidades, Mony (prompt e custos), auditoria, filas. Dividida em T-141a a T-141g, uma seção do painel por vez.
   - dep: T-104b, T-104c, T-104d, T-068 · docs: 13
 - [x] **T-141a** Admin: usuários (busca, dados da conta, aparelhos e conexões, bloquear e reativar, estender teste grátis, auditoria das visualizações) (PR #98)
@@ -425,6 +423,9 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - [ ] **T-120** 👤 Open Finance: `OpenFinanceProvider`, conexão, webhooks, importação, dedupe, conflito manual, categoria, consentimento; na exclusão da conta, revogar também no provedor (`ExclusaoContaService.excluir`, RN-161, T-140b)
     - dep: T-025, T-102 · RN-121, RN-140 a RN-144
   - [ ] **T-140f** Consentimento do Open Finance, com o provedor (dep: T-120, T-140d)
+- **Lembrete por ligação** (o dono tirou do app em 2026-12-18, T-161). Para voltar, desfazer a T-161 no app e fazer:
+  - [ ] **T-122c** 👤 Provedor de voz de verdade (conta e chave), webhook de status e custo em `ligacoes`, e o limite mensal confirmado pelo cliente (pergunta do doc 15)
+    - dep: T-122a · requer a conta no provedor
 
 ## Tarefas adicionadas durante o trabalho
 
@@ -454,3 +455,5 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - dep: T-156 · visto no primeiro deploy de staging em 2026-10-30 ("Not authorized to perform sts:AssumeRoleWithWebIdentity")
 - [x] **T-160** Servidor de staging: a pasta do Postgres é do uid 70 da imagem Alpine, e o Postgres ou o Valkey que estiverem reiniciando sem parar são recriados no deploy (PR #151)
   - dep: T-156 · visto no primeiro deploy de staging em 2026-10-30 ("mkdir: can't create directory '/var/lib/postgresql/18/': Permission denied")
+- [x] **T-161** Lembrete por ligação fora do app: sai de "Suas autorizações" (Permissões), a opção "Ligação para o seu celular (planos pagos)" sai do formulário do lembrete, e sai a verificação do celular por SMS, que só servia a ela (PR #204)
+  - dep: — · docs: 04, 07, 10, 15 · RN-078 · pedido do dono em 2026-12-18

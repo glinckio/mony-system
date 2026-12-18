@@ -115,17 +115,6 @@ function api(opcoes: { temSenha?: boolean; agendadaPara?: string | null } = {}) 
       );
       return Promise.resolve(new Response(null, { status: 204 }));
     }
-    if (pedido.rota === '/v1/me/telefone/codigo') {
-      return Promise.resolve(new Response(null, { status: 204 }));
-    }
-    if (pedido.rota === '/v1/me/telefone/verificar') {
-      if (pedido.corpo.codigo !== '123456') {
-        const erro = { codigo: 'CODIGO_INVALIDO', mensagem: 'Código inválido ou expirado.' };
-        return Promise.resolve(new Response(JSON.stringify({ erro }), { status: 400 }));
-      }
-      perfil = { ...perfil, telefoneVerificado: true };
-      return Promise.resolve(new Response(JSON.stringify(perfil), { status: 200 }));
-    }
     if (pedido.rota === '/v1/me/exclusao/codigo') {
       return Promise.resolve(new Response(null, { status: 204 }));
     }
@@ -212,34 +201,15 @@ describe('aba Mais e Perfil (T-057)', () => {
   );
 
   it(
-    'RN-078 dados pessoais: o celular não verificado recebe o código por SMS e fica verificado',
+    'T-161 dados pessoais: não pede mais a verificação do celular, que só servia à ligação',
     async () => {
-      const pedidos = api();
+      api();
       renderRouter(ROTAS, { initialUrl: '/mais/dados-pessoais' });
-      fireEvent.press(await screen.findByRole('button', { name: 'Verificar celular' }, ESPERA));
 
-      expect(
-        await screen.findByText(/Enviamos um código por SMS para \(11\) 98765-4321/, {}, ESPERA),
-      ).toBeOnTheScreen();
-      fireEvent.press(screen.getByRole('button', { name: 'Enviar código por SMS' }));
-      fireEvent.changeText(
-        await screen.findByLabelText('Código de 6 dígitos', {}, ESPERA),
-        '654321',
+      expect(await screen.findByLabelText('Celular com DDD', {}, ESPERA)).toHaveDisplayValue(
+        '(11) 98765-4321',
       );
-      fireEvent.press(screen.getByRole('button', { name: 'Verificar' }));
-      expect(await screen.findByText('Código inválido ou expirado.', {}, ESPERA)).toBeOnTheScreen();
-
-      fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '123456');
-      fireEvent.press(screen.getByRole('button', { name: 'Verificar' }));
-      expect(await screen.findByText('Celular verificado.', {}, ESPERA)).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Verificar celular' })).toBeNull();
-      expect(
-        pedidos.filter(({ rota }) => rota.startsWith('/v1/me/telefone')).map(({ rota }) => rota),
-      ).toEqual([
-        '/v1/me/telefone/codigo',
-        '/v1/me/telefone/verificar',
-        '/v1/me/telefone/verificar',
-      ]);
     },
     TEMPO_LIMITE_MS,
   );
@@ -252,8 +222,10 @@ describe('aba Mais e Perfil (T-057)', () => {
 
       expect(await screen.findByText('Suas autorizações', {}, ESPERA)).toBeOnTheScreen();
       expect(await screen.findByText('Autorizado em 5/out', {}, ESPERA)).toBeOnTheScreen();
-      expect(screen.getByText('Revogado em 2/out')).toBeOnTheScreen();
       expect(screen.getByText('Não autorizado')).toBeOnTheScreen();
+      // Os lembretes por ligação saíram do app (T-161), mesmo para quem já tinha autorizado.
+      expect(screen.queryByText('Lembretes por ligação')).toBeNull();
+      expect(screen.queryByText('Revogado em 2/out')).toBeNull();
       expect(screen.queryByText('Conexão com o banco (Open Finance)')).toBeNull();
       expect(screen.getAllByRole('button', { name: /^Revogar / })).toHaveLength(1);
 

@@ -83,8 +83,6 @@ export const textosMais = {
       nome: 'Informe seu nome.',
       telefone: 'Informe um celular com DDD, ex.: (11) 98765-4321.',
     },
-    telefoneVerificado: 'Celular verificado.',
-    verificarTelefone: 'Verificar celular',
   },
   /** LGPD (doc 11, T-140e): o que a pessoa autorizou, com [Revogar]. */
   consentimentos: {
@@ -95,7 +93,6 @@ export const textosMais = {
       open_finance: 'Conexão com o banco (Open Finance)',
       agenda: 'Agenda do Google ou do Outlook',
       apps_compra: 'Aviso ao abrir apps de compra',
-      ligacao: 'Lembretes por ligação',
     },
     desde: 'Autorizado em {{data}}',
     revogadoEm: 'Revogado em {{data}}',
@@ -109,26 +106,9 @@ export const textosMais = {
         'As agendas conectadas são desconectadas e os compromissos que vieram delas saem do app. Os que você criou no Mony ficam.',
       apps_compra:
         'A Mony para de avisar quando você abre um app de compra. A lista de apps fica guardada.',
-      ligacao:
-        'Os lembretes deixam de ligar para você. Os que só ligavam passam a avisar por notificação.',
     },
     confirmar: 'Revogar autorização',
     cancelar: 'Cancelar',
-  },
-  /** RN-078: o código por SMS libera os lembretes por ligação. */
-  verificarTelefone: {
-    titulo: 'Verificar celular',
-    texto:
-      'Enviamos um código por SMS para {{telefone}}. Com o celular verificado, a Mony pode ligar para lembrar você.',
-    semTelefone: 'Cadastre um celular nos dados pessoais para verificar.',
-    irParaDados: 'Ir para dados pessoais',
-    enviar: 'Enviar código por SMS',
-    reenviar: 'Enviar outro código',
-    enviado: 'Código enviado. Ele vale por 15 minutos.',
-    codigo: 'Código de 6 dígitos',
-    verificar: 'Verificar',
-    verificado: 'Celular verificado.',
-    validacao: 'Digite os 6 números do código.',
   },
   semConexao: 'Sem conexão. Tente de novo.',
 };

@@ -142,6 +142,8 @@ Avaliação completa na PoC [T-026](../agentes/poc/T-026.md); API na T-066a.
 
 ## Ligação de voz
 
+**Fora do app (T-161):** o dono tirou o lembrete por ligação do app em 18/12/2026. O servidor (T-122a) e o modelo de dados ficam prontos e sem uso; o que falta (T-122c) está em "Futuro" no BACKLOG.
+
 Servidor agenda, o provedor liga para o número verificado e fala o texto do lembrete com voz sintética em pt-BR. Webhook de status grava resultado e custo em `ligacoes`. Limitado por plano e por mês (RN-078).
 
 Como está (T-122a):
