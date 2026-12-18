@@ -1,8 +1,11 @@
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { RefreshControl, type RefreshControlProps } from 'react-native';
 
+import { atualizarOutrasTelas } from '@/features/mony/hooks/use-chat-mony';
+import * as clienteDaApi from '@/lib/api/cliente';
 import { iniciais, telefoneParaTexto } from '@/lib/nomes';
 import { relogio } from '@/lib/relogio';
 import { usePrivacidade } from '@/stores/privacidade';
@@ -196,6 +199,32 @@ function api() {
   return pedidos;
 }
 
+/** O indicador de puxar para atualizar do Início, também com a aba escondida. */
+const indicador = () => screen.UNSAFE_getAllByType(RefreshControl)[0]?.props as RefreshControlProps;
+
+/** As consultas avisam as telas num `setTimeout`: avança o relógio falso para a tela redesenhar. */
+const assentar = () =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(100);
+  });
+
+/** Segura a próxima resposta do `GET /dashboard` até o teste soltar. */
+function segurarDashboard() {
+  const original = globalThis.fetch;
+  let soltar: () => void = () => undefined;
+  const espera = new Promise<void>((resolver) => {
+    soltar = resolver;
+  });
+  globalThis.fetch = async (url, opcoes) => {
+    const endereco = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    if (new URL(endereco).pathname === '/v1/dashboard') await espera;
+    return original(url, opcoes);
+  };
+  return () => {
+    soltar();
+  };
+}
+
 const doDashboard = (pedidos: Pedido[]) => pedidos.filter(({ rota }) => rota === '/v1/dashboard');
 
 describe('Início no app (T-053)', () => {
@@ -328,6 +357,78 @@ describe('Início no app (T-053)', () => {
           ate: '2026-10-15',
         });
       });
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-053a a Mony responde com o Início escondido: ele busca de novo sem ligar o indicador',
+    async () => {
+      const pedidos = api();
+      const cliente = clienteDaApi.criarClienteConsultas();
+      jest.spyOn(clienteDaApi, 'criarClienteConsultas').mockReturnValue(cliente);
+      const app = renderRouter(ROTAS, { initialUrl: '/' });
+      await screen.findByTestId('inicio-saldo', {}, ESPERA);
+      fireEvent.press(screen.getByRole('tab', { name: 'Mony' }));
+      await waitFor(() => {
+        expect(app.getPathname()).toBe('/mony');
+      }, ESPERA);
+
+      const antes = doDashboard(pedidos).length;
+      const soltar = segurarDashboard();
+      act(() => {
+        void atualizarOutrasTelas(cliente);
+      });
+      await waitFor(() => {
+        expect(cliente.isFetching({ queryKey: ['/v1/dashboard'] })).toBe(1);
+      }, ESPERA);
+      await assentar();
+      // No iPhone, o indicador ligado fora da tela empurra o Início para baixo e ele fica travado.
+      expect(indicador().refreshing).toBe(false);
+
+      fireEvent.press(screen.getByRole('tab', { name: 'Início' }));
+      await waitFor(() => {
+        expect(app.getPathname()).toBe('/');
+      }, ESPERA);
+      await assentar();
+      expect(indicador().refreshing).toBe(false);
+      soltar();
+      await waitFor(() => {
+        expect(doDashboard(pedidos)).toHaveLength(antes + 1);
+      }, ESPERA);
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-053a puxar para baixo liga o indicador até a resposta chegar, ou até sair da aba',
+    async () => {
+      api();
+      const app = renderRouter(ROTAS, { initialUrl: '/' });
+      await screen.findByTestId('inicio-saldo', {}, ESPERA);
+      expect(indicador().refreshing).toBe(false);
+
+      let soltar = segurarDashboard();
+      act(() => {
+        indicador().onRefresh?.();
+      });
+      expect(indicador().refreshing).toBe(true);
+      soltar();
+      await waitFor(() => {
+        expect(indicador().refreshing).toBe(false);
+      }, ESPERA);
+
+      soltar = segurarDashboard();
+      act(() => {
+        indicador().onRefresh?.();
+      });
+      expect(indicador().refreshing).toBe(true);
+      fireEvent.press(screen.getByRole('tab', { name: 'Mony' }));
+      await waitFor(() => {
+        expect(app.getPathname()).toBe('/mony');
+      }, ESPERA);
+      expect(indicador().refreshing).toBe(false);
+      soltar();
     },
     TEMPO_LIMITE_MS,
   );

@@ -9,6 +9,7 @@ import { Dica } from '@/features/onboarding/components/dica';
 import { mensagemDeErro } from '@/lib/formularios';
 import { useNomeDoMes } from '@/lib/datas-texto';
 import { useHoje } from '@/lib/fuso';
+import { usePuxarParaAtualizar } from '@/lib/use-puxar-para-atualizar';
 import { useValorAtrasado } from '@/lib/use-valor-atrasado';
 import {
   Botao,
@@ -72,6 +73,7 @@ export default function TelaTransacoes() {
   const parametros = parametrosDoFiltro(filtroAtual);
   const lista = useListaTransacoes(parametros);
   const totais = useTotais(parametros);
+  const puxar = usePuxarParaAtualizar(() => Promise.all([lista.refetch(), totais.refetch()]));
   const catalogos = useCatalogos();
   const lote = useLoteTransacoes();
 
@@ -308,11 +310,8 @@ export default function TelaTransacoes() {
           }}
           refreshControl={
             <RefreshControl
-              refreshing={lista.isRefetching && !lista.isFetchingNextPage}
-              onRefresh={() => {
-                void lista.refetch();
-                void totais.refetch();
-              }}
+              refreshing={puxar.refreshing}
+              onRefresh={puxar.onRefresh}
               tintColor={cores.texto}
             />
           }
