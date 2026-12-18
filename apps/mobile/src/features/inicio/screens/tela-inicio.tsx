@@ -8,6 +8,7 @@ import { CartaoChecklist } from '@/features/onboarding/components/cartao-checkli
 import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
 import { useDataCurta, useNomeDoMes } from '@/lib/datas-texto';
 import { useHoje } from '@/lib/fuso';
+import { usePuxarParaAtualizar } from '@/lib/use-puxar-para-atualizar';
 import { Erro, Skeleton, Tela, Texto } from '@/ui';
 import { cores } from '@/ui/tokens';
 
@@ -45,6 +46,9 @@ export default function TelaInicio() {
   const [escolhendo, definirEscolhendo] = useState(false);
   const dashboard = useDashboard(consulta);
   const onboarding = useOnboarding();
+  const puxar = usePuxarParaAtualizar(() =>
+    Promise.all([dashboard.refetch(), onboarding.refetch()]),
+  );
   const rotulo = useRotuloDoSaldo(consulta);
   const dados = dashboard.data;
 
@@ -59,12 +63,9 @@ export default function TelaInicio() {
         contentContainerClassName="gap-5 px-4 pb-6"
         refreshControl={
           <RefreshControl
-            refreshing={dashboard.isRefetching && !dashboard.isPlaceholderData}
+            refreshing={puxar.refreshing}
             tintColor={cores.texto}
-            onRefresh={() => {
-              void dashboard.refetch();
-              void onboarding.refetch();
-            }}
+            onRefresh={puxar.onRefresh}
           />
         }
       >

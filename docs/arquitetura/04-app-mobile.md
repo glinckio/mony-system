@@ -282,7 +282,7 @@ Tela em `src/features/inicio`, no design da página 3 (`docs/design`), com uma c
 - **Período** (RN-021): folha com "Este mês", "Mês passado" e "Escolher" (de e até, `DD/MM/AAAA`), validada pelo `esquemaConsultaDashboard`. Ao trocar, a tela segue com o período anterior até o novo chegar.
 - **Atalhos**: Lançar, Orçamentos, Lista (as listas de compras, T-123b) e Lembrete (o novo lembrete, T-084b). Ler nota, do design, entra com a tarefa dele; até lá, Orçamentos fica no lugar.
 - **Blocos**: o checklist (RN-024), o resumo (receitas e quanto já entrou, despesas pagas, a pagar), os próximos vencimentos (RN-023, até cinco; a fatura abre a fatura, parcela e conta abrem o lançamento), os cartões (cor, fatura atual, barra do limite e vencimento) e os orçamentos do mês (total e as três categorias mais perto de estourar). Cartões e orçamentos só aparecem quando existem.
-- Puxar para baixo atualiza o Início e o checklist.
+- Puxar para baixo atualiza o Início e o checklist. O indicador só liga quando a pessoa puxa (`usePuxarParaAtualizar`, também nas Transações): as buscas que o app faz sozinho não o ligam, porque no iPhone, com a aba escondida, ele travava a tela empurrada para baixo (T-053a).
 
 ## Relatórios (T-054)
 
