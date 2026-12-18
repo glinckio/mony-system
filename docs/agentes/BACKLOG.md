@@ -455,5 +455,5 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - dep: T-156 · visto no primeiro deploy de staging em 2026-10-30 ("Not authorized to perform sts:AssumeRoleWithWebIdentity")
 - [x] **T-160** Servidor de staging: a pasta do Postgres é do uid 70 da imagem Alpine, e o Postgres ou o Valkey que estiverem reiniciando sem parar são recriados no deploy (PR #151)
   - dep: T-156 · visto no primeiro deploy de staging em 2026-10-30 ("mkdir: can't create directory '/var/lib/postgresql/18/': Permission denied")
-- [x] **T-161** Lembrete por ligação fora do app: sai de "Suas autorizações" (Permissões), a opção "Ligação para o seu celular (planos pagos)" sai do formulário do lembrete, e sai a verificação do celular por SMS, que só servia a ela
+- [x] **T-161** Lembrete por ligação fora do app: sai de "Suas autorizações" (Permissões), a opção "Ligação para o seu celular (planos pagos)" sai do formulário do lembrete, e sai a verificação do celular por SMS, que só servia a ela (PR #204)
   - dep: — · docs: 04, 07, 10, 15 · RN-078 · pedido do dono em 2026-12-18
