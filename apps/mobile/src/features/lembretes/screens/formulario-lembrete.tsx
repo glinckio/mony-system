@@ -1,7 +1,6 @@
 import { REGEX_HORA } from '@mony/shared/notificacoes';
 import { dataNoFuso, horaNoFuso, instanteNoFuso } from '@mony/shared/datas';
 import {
-  type CanalLembreteDisponivel,
   type DadosAtualizacaoLembrete,
   type Lembrete,
   TAMANHO_MAXIMO_TITULO_LEMBRETE,
@@ -15,12 +14,7 @@ import { View } from 'react-native';
 
 import { BotaoVerPlanos } from '@/features/planos/components/botao-ver-planos';
 import { dataParaTexto, mascararData, textoParaData } from '@/features/transacoes/lib/periodo';
-import {
-  ehLimiteDoPlano,
-  ehTelefoneNaoVerificado,
-  exigePlanoPago,
-  mensagemDeErro,
-} from '@/lib/formularios';
+import { ehLimiteDoPlano, mensagemDeErro } from '@/lib/formularios';
 import { useFusoDoUsuario } from '@/lib/fuso';
 import { mascararHora } from '@/lib/mascaras';
 import { relogio } from '@/lib/relogio';
@@ -38,6 +32,7 @@ import {
 
 import { FolhaPermissoesAlarme, permissoesParaPedir } from '../components/folha-permissoes-alarme';
 import { useAtualizarLembrete, useCriarLembrete } from '../hooks/use-lembretes';
+import { type CanalDoApp, canaisDoApp } from '../lib/canais';
 import {
   regraDaRepeticao,
   repeticaoDaRegra,
@@ -77,8 +72,9 @@ export interface PropsFormularioLembrete {
 /**
  * Novo e editar lembrete (RN-075): o que lembrar, a data e a hora (no fuso do usuário), a repetição
  * (diária, semanal nos dias escolhidos, mensal ou anual, a cada N, até uma data) e como avisar
- * (notificação, alarme e, nos planos pagos com o celular verificado, ligação, RN-078). A edição manda só o que mudou; o feito é lembrado de novo com uma data
- * nova. No primeiro com alarme, pede as liberações do Android que faltam.
+ * (notificação e alarme; a ligação saiu do app, T-161). A edição manda só o que mudou; o feito é
+ * lembrado de novo com uma data nova. No primeiro com alarme, pede as liberações do Android que
+ * faltam.
  */
 export function FormularioLembrete({ original }: PropsFormularioLembrete) {
   const { t } = useTranslation();
@@ -101,14 +97,12 @@ export function FormularioLembrete({ original }: PropsFormularioLembrete) {
   const [repeticao, definirRepeticao] = useState<RepeticaoDoFormulario>(
     original === null ? SEM_REPETICAO : repeticaoOriginal,
   );
-  const [canais, definirCanais] = useState<CanalLembreteDisponivel[]>(
-    original === null ? ['push'] : [...original.canais],
+  const [canais, definirCanais] = useState<CanalDoApp[]>(
+    original === null ? ['push'] : canaisDoApp(original.canais),
   );
   const [tentou, definirTentou] = useState(false);
   const [erroEnvio, definirErroEnvio] = useState<string | null>(null);
   const [limite, definirLimite] = useState(false);
-  // A ligação (RN-078): no gratuito, [Ver planos]; sem o celular verificado, a verificação.
-  const [verificarTelefone, definirVerificarTelefone] = useState(false);
   const [permissoes, definirPermissoes] = useState<('alarmeExato' | 'telaCheia')[]>([]);
   const salvando = criar.isPending || atualizar.isPending;
 
@@ -161,7 +155,7 @@ export function FormularioLembrete({ original }: PropsFormularioLembrete) {
     }));
   }
 
-  function alternarCanal(canal: CanalLembreteDisponivel, marcado: boolean) {
+  function alternarCanal(canal: CanalDoApp, marcado: boolean) {
     definirCanais((atuais) =>
       marcado ? [...new Set([...atuais, canal])] : atuais.filter((atual) => atual !== canal),
     );
@@ -171,7 +165,6 @@ export function FormularioLembrete({ original }: PropsFormularioLembrete) {
     definirTentou(true);
     definirErroEnvio(null);
     definirLimite(false);
-    definirVerificarTelefone(false);
     if (problemas.length > 0 || instante === null || !regra.ok) return;
     try {
       if (original === null) {
@@ -197,8 +190,7 @@ export function FormularioLembrete({ original }: PropsFormularioLembrete) {
       }
     } catch (falha) {
       definirErroEnvio(mensagemDeErro(falha, t('lembretes.semConexao')));
-      definirLimite(ehLimiteDoPlano(falha) || exigePlanoPago(falha));
-      definirVerificarTelefone(ehTelefoneNaoVerificado(falha));
+      definirLimite(ehLimiteDoPlano(falha));
       return;
     }
     const faltam = canais.includes('alarme') ? await permissoesParaPedir() : [];
@@ -335,13 +327,6 @@ export function FormularioLembrete({ original }: PropsFormularioLembrete) {
               aoMudar={(marcada) => {
                 alternarCanal('alarme', marcada);
               }}
-            />
-            <CaixaDeSelecao
-              rotulo={t('lembretes.formulario.ligacao')}
-              marcada={canais.includes('ligacao')}
-              aoMudar={(marcada) => {
-                alternarCanal('ligacao', marcada);
-              }}
               erro={erro('canais')}
             />
           </View>
@@ -352,16 +337,6 @@ export function FormularioLembrete({ original }: PropsFormularioLembrete) {
             </Texto>
           )}
           {limite ? <BotaoVerPlanos /> : null}
-          {verificarTelefone ? (
-            <Botao
-              titulo={t('lembretes.formulario.verificarTelefone')}
-              variante="secundaria"
-              larguraTotal
-              aoPressionar={() => {
-                router.push('/verificar-telefone');
-              }}
-            />
-          ) : null}
           <Botao
             titulo={t('lembretes.formulario.salvar')}
             larguraTotal

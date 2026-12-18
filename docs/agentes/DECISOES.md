@@ -1349,3 +1349,10 @@ Contexto: os builds 10 e 12 do iPhone, mandados do Windows do dono (`eas build -
 - Android fica para quando houver o primeiro envio à Play (T-146).
 Alternativa: WSL no computador de quem publica. Reversível: sim.
 
+## 2026-12-18 — T-161 — Lembrete por ligação fora do app
+Contexto: o dono pediu para tirar os "Lembretes por ligação" das Permissões e a opção "Ligação para o seu celular (planos pagos)" do formulário do lembrete. O provedor de voz nunca foi contratado (T-122c): a ligação e o SMS do código só iam para o log. Decisões:
+- **Sai tudo o que só servia à ligação no app**: a autorização, a opção do lembrete e a verificação do celular por SMS (`/verificar-telefone` e o [Verificar celular] dos dados pessoais), que dizia "a Mony pode ligar para lembrar você". O celular continua nos dados pessoais.
+- **A autorização some mesmo para quem já a deu**, porque o recurso não existe mais no app.
+- **Lembrete que já tinha a ligação** aparece sem ela, e o que só ligava, com a notificação (`canaisDoApp`), como a API já faz ao revogar (T-140d). A mudança vai para o servidor quando a pessoa salva a edição.
+- **O servidor fica como está** (rotas, canal `ligacao`, limite no painel): o app já instalado ainda os usa, e tirar do banco seria uma migração destrutiva. A T-122c foi para o "Futuro".
+Alternativa: só esconder o item das Permissões, que deixaria ligar o recurso sem poder revogar (LGPD, doc 11). Reversível: sim, desfazer o commit da T-161.

@@ -37,6 +37,7 @@ import {
   useLembrete,
 } from '../hooks/use-lembretes';
 import { momentoLocal } from '../lib/agenda';
+import { canaisDoApp } from '../lib/canais';
 import { useTextoDaRepeticao } from '../lib/repeticao';
 
 const OPCOES_ADIAR: readonly { opcao: OpcaoAdiar; chave: 'dezMinutos' | 'umaHora' | 'amanha' }[] = [
@@ -153,7 +154,9 @@ export default function TelaLembrete() {
           )}
           <Linha
             rotulo={t('lembretes.detalhe.canais')}
-            valor={lembrete.canais.map((canal) => t(`lembretes.formulario.${canal}`)).join(' · ')}
+            valor={canaisDoApp(lembrete.canais)
+              .map((canal) => t(`lembretes.formulario.${canal}`))
+              .join(' · ')}
           />
           {lembrete.adiadoAte === null ? null : (
             <Texto cor="atencao" className="font-forte">

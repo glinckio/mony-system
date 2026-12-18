@@ -9,8 +9,7 @@ export function useConsentimentos() {
 
 /**
  * `DELETE /consentimentos/:finalidade`: revoga e o servidor desliga o recurso (agendas, apps de
- * compra, ligação nos lembretes). Tudo o que o app mostra pode ter mudado, então tudo é buscado de
- * novo.
+ * compra). Tudo o que o app mostra pode ter mudado, então tudo é buscado de novo.
  */
 export function useRevogarConsentimento() {
   const cliente = useQueryClient();

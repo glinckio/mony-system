@@ -12,15 +12,19 @@ import { Botao, Card, Erro, Folha, Skeleton, Texto } from '@/ui';
 
 import { useConsentimentos, useRevogarConsentimento } from '../hooks/use-consentimentos';
 
-/** O Open Finance só aparece depois de existir (T-120); os outros, sempre. */
-const visivel = ({ finalidade, concedidoEm }: Consentimento) =>
-  finalidade !== 'open_finance' || concedidoEm !== null;
+/** As autorizações que o app mostra. Os lembretes por ligação saíram do app (T-161). */
+type FinalidadeDoApp = Exclude<FinalidadeConsentimento, 'ligacao'>;
+type ConsentimentoDoApp = Consentimento & { finalidade: FinalidadeDoApp };
+
+/** O Open Finance só aparece depois de existir (T-120); a agenda e os apps de compra, sempre. */
+const visivel = (consentimento: Consentimento): consentimento is ConsentimentoDoApp =>
+  consentimento.finalidade !== 'ligacao' &&
+  (consentimento.finalidade !== 'open_finance' || consentimento.concedidoEm !== null);
 
 /**
  * Os consentimentos (LGPD, doc 11, T-140e): o que a pessoa autorizou, desde quando, e [Revogar],
  * que confirma numa folha dizendo o que desliga (`DELETE /consentimentos/:finalidade`). Ligar de
- * novo é pelo próprio recurso (conectar a agenda, ligar os apps de compra, pôr a ligação num
- * lembrete).
+ * novo é pelo próprio recurso (conectar a agenda, ligar os apps de compra).
  */
 export function ListaConsentimentos() {
   const { t } = useTranslation();
@@ -28,7 +32,7 @@ export function ListaConsentimentos() {
   const dataCurta = useDataCurta();
   const consulta = useConsentimentos();
   const revogar = useRevogarConsentimento();
-  const [escolhida, definirEscolhida] = useState<FinalidadeConsentimento | null>(null);
+  const [escolhida, definirEscolhida] = useState<FinalidadeDoApp | null>(null);
 
   const data = (instante: string) => dataCurta(dataNoFuso(new Date(instante), fuso));
 

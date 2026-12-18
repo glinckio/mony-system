@@ -40,7 +40,7 @@ Teste de 3 dias, plano gratuito com cotas, Stripe (checkout, webhooks, portal), 
 
 Detecção de apps de compra, lembrete por ligação, listas de compras com compartilhamento em tempo real, lembretes compartilhados, relatórios completos e exportação.
 
-**Futuro, depois do lançamento:** Open Finance (conexão, importação, conflitos, consentimento). O cliente tirou do lançamento em 30/10/2026 para cortar custos e traz de volta quando o sistema já estiver rendendo (T-158).
+**Futuro, depois do lançamento:** Open Finance (conexão, importação, conflitos, consentimento). O cliente tirou do lançamento em 30/10/2026 para cortar custos e traz de volta quando o sistema já estiver rendendo (T-158). Lembrete por ligação: o dono tirou do app em 18/12/2026 (T-161).
 
 ## Fase 6 — Lançamento
 
@@ -72,7 +72,7 @@ Respostas necessárias antes da fase indicada.
 | 5 | Lista de categorias padrão | 1 | Lista em [06](06-modelo-de-dados.md#dados-iniciais-seed) |
 | 6 | Qual provedor de IA? | 2 | Anthropic Claude ([08](08-mony-agente-ia.md#provedor-de-ia)) |
 | 7 | Prazo de retenção de fotos e áudios | 2 | 90 dias (RN-162) |
-| 8 | Limite mensal de ligações no plano pago | 3 | 10 por mês (RN-078) |
+| 8 | Limite mensal de ligações no plano pago | 3 | Adiada: a ligação saiu do app (T-161); 10 por mês (RN-078), quando ela voltar |
 | 9 | Pix na assinatura: aceitar só no anual se a Stripe não suportar recorrente? | 4 | Sim, como pagamento único anual |
 | 10 | Valores dos planos mensal e anual | 4 | Definidos pelo cliente no admin |
 | 11 | No gratuito, o que acontece com itens acima do limite (ex.: 3 cartões)? | 4 | Ficam visíveis e editáveis, sem criar novos (RN-127) |
