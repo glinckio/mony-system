@@ -11,16 +11,29 @@ interface PropsFolhaDocumento {
   aoEscolher: (origem: OrigemDocumento) => void;
   /** O QR Code do cupom fiscal (T-066b). */
   aoLerQr: () => void;
+  /** A folha sumiu (T-164): a galeria, o PDF e o leitor de QR só abrem depois. */
+  aoSumir?: () => void;
 }
 
 /**
  * Foto, print ou PDF para a Mony ler (T-065): câmera, galeria ou arquivo; e o QR Code do cupom
  * fiscal, que a Mony busca na Sefaz (T-066b).
  */
-export function FolhaDocumento({ visivel, aoFechar, aoEscolher, aoLerQr }: PropsFolhaDocumento) {
+export function FolhaDocumento({
+  visivel,
+  aoFechar,
+  aoEscolher,
+  aoLerQr,
+  aoSumir,
+}: PropsFolhaDocumento) {
   const { t } = useTranslation();
   return (
-    <Folha visivel={visivel} titulo={t('mony.documento.titulo')} aoFechar={aoFechar}>
+    <Folha
+      visivel={visivel}
+      titulo={t('mony.documento.titulo')}
+      aoFechar={aoFechar}
+      {...(aoSumir === undefined ? {} : { aoSumir })}
+    >
       <View className="gap-2">
         <Texto cor="suave">{t('mony.documento.ajuda')}</Texto>
         <Botao

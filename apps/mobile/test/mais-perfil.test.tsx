@@ -452,6 +452,8 @@ describe('aba Mais e Perfil (T-057)', () => {
       // Sem foto, nada para remover.
       expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
       fireEvent.press(screen.getByRole('button', { name: 'Escolher da galeria' }));
+      // T-164: no iPhone, a galeria só abre depois que a folha sumiu.
+      expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
 
       expect(await screen.findByTestId('avatar-foto', {}, ESPERA)).toHaveProp('source', {
         uri: URL_FOTO,

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { DimensionValue } from 'react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { type DimensionValue, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
@@ -22,6 +22,7 @@ import {
   Erro,
   Etiqueta,
   EvitaTeclado,
+  ESPERA_MAXIMA_FOLHA_MS,
   Folha,
   Segmentado,
   Skeleton,
@@ -29,6 +30,7 @@ import {
   Valor,
   VALOR_OCULTO,
   Vazio,
+  useDepoisDeFechar,
 } from '@/ui';
 
 /** "R$ 1.234,56" com o espaço não separável que o `formatarCentavos` usa. */
@@ -327,5 +329,59 @@ describe('Segmentado e Cabecalho', () => {
     rerender(<Cabecalho titulo="Categorias" aoVoltar={voltar} />);
     fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(voltar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useDepoisDeFechar (T-164)', () => {
+  it('no iPhone, a ação espera a folha sumir; se o aviso não vier, sai depois da espera máxima', () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useDepoisDeFechar());
+      const abrirGaleria = jest.fn();
+      act(() => {
+        result.current.depois(abrirGaleria);
+      });
+      expect(abrirGaleria).not.toHaveBeenCalled();
+      act(() => {
+        result.current.aoSumir();
+      });
+      expect(abrirGaleria).toHaveBeenCalledTimes(1);
+      // A reserva foi cancelada: a ação não sai de novo.
+      act(() => {
+        jest.advanceTimersByTime(ESPERA_MAXIMA_FOLHA_MS);
+        result.current.aoSumir();
+      });
+      expect(abrirGaleria).toHaveBeenCalledTimes(1);
+
+      const abrirPdf = jest.fn();
+      act(() => {
+        result.current.depois(abrirPdf);
+      });
+      act(() => {
+        jest.advanceTimersByTime(ESPERA_MAXIMA_FOLHA_MS - 1);
+      });
+      expect(abrirPdf).not.toHaveBeenCalled();
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(abrirPdf).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('no Android, a ação sai na hora', () => {
+    const plataforma = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    try {
+      const { result } = renderHook(() => useDepoisDeFechar());
+      const abrirGaleria = jest.fn();
+      act(() => {
+        result.current.depois(abrirGaleria);
+      });
+      expect(abrirGaleria).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: plataforma, configurable: true });
+    }
   });
 });

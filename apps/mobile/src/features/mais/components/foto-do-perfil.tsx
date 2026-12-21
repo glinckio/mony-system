@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { mensagemDeErro } from '@/lib/formularios';
-import { Avatar, Botao, Folha, Icone, Texto } from '@/ui';
+import { Avatar, Botao, Folha, Icone, Texto, useDepoisDeFechar } from '@/ui';
 import { cores } from '@/ui/tokens';
 
 import { useEnviarFotoPerfil, useFotoPerfil, useRemoverFotoPerfil } from '../hooks/use-perfil';
@@ -20,6 +20,7 @@ export function FotoDoPerfil({ nome }: { nome: string }) {
   const remover = useRemoverFotoPerfil();
   const [escolhendo, definirEscolhendo] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
+  const { depois, aoSumir } = useDepoisDeFechar();
   const ocupada = enviar.isPending || remover.isPending;
 
   const textoDaFalha = (falha: unknown, padrao: 'envio' | 'remover') =>
@@ -28,8 +29,6 @@ export function FotoDoPerfil({ nome }: { nome: string }) {
       : mensagemDeErro(falha, t(`mais.foto.erros.${padrao}`));
 
   async function trocar(origem: OrigemFoto) {
-    definirEscolhendo(false);
-    definirErro(null);
     let uri: string | null;
     try {
       uri = await escolherFotoPerfil(origem);
@@ -43,6 +42,13 @@ export function FotoDoPerfil({ nome }: { nome: string }) {
         definirErro(textoDaFalha(falha, 'envio'));
       },
     });
+  }
+
+  /** Fecha a folha; a câmera ou a galeria só abre quando ela sumiu (T-164). */
+  function escolher(origem: OrigemFoto) {
+    definirEscolhendo(false);
+    definirErro(null);
+    depois(() => void trocar(origem));
   }
 
   function tirar() {
@@ -93,6 +99,7 @@ export function FotoDoPerfil({ nome }: { nome: string }) {
         aoFechar={() => {
           definirEscolhendo(false);
         }}
+        aoSumir={aoSumir}
       >
         <View className="gap-2">
           <Botao
@@ -100,14 +107,18 @@ export function FotoDoPerfil({ nome }: { nome: string }) {
             icone="camera"
             larguraTotal
             titulo={t('mais.foto.camera')}
-            aoPressionar={() => void trocar('camera')}
+            aoPressionar={() => {
+              escolher('camera');
+            }}
           />
           <Botao
             variante="secundaria"
             icone="image"
             larguraTotal
             titulo={t('mais.foto.galeria')}
-            aoPressionar={() => void trocar('galeria')}
+            aoPressionar={() => {
+              escolher('galeria');
+            }}
           />
           {foto === null ? null : (
             <Botao
