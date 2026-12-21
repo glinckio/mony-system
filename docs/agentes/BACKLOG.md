@@ -458,5 +458,5 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - dep: T-156 · visto no primeiro deploy de staging em 2026-10-30 ("mkdir: can't create directory '/var/lib/postgresql/18/': Permission denied")
 - [x] **T-161** Lembrete por ligação fora do app: sai de "Suas autorizações" (Permissões), a opção "Ligação para o seu celular (planos pagos)" sai do formulário do lembrete, e sai a verificação do celular por SMS, que só servia a ela (PR #204)
   - dep: — · docs: 04, 07, 10, 15 · RN-078 · pedido do dono em 2026-12-18
-- [x] **T-162** Foto de perfil: adicionar (câmera ou galeria, recortada em quadrado) e remover a foto de quem está logado; ela aparece no Início, na aba Mais e no Perfil
+- [x] **T-162** Foto de perfil: adicionar (câmera ou galeria, recortada em quadrado) e remover a foto de quem está logado; ela aparece no Início, na aba Mais e no Perfil (PR #207)
   - dep: T-057 · docs: 04, 05, 06, 11 · pedido do cliente em 2026-12-21
