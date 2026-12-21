@@ -55,6 +55,14 @@ export class UsuariosRepository {
     });
   }
 
+  /** Grava a chave da foto de perfil no S3 (`foto_url`), ou tira a foto com `null` (T-162). */
+  async trocarFoto(usuarioId: string, chave: string | null): Promise<void> {
+    await this.prisma.cliente.usuario.update({
+      where: { id: usuarioId },
+      data: { fotoUrl: chave },
+    });
+  }
+
   /** O telefone do perfil e se já está verificado (T-122a). */
   telefone(usuarioId: string) {
     return this.prisma.cliente.usuario.findUnique({

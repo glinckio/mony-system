@@ -1,12 +1,15 @@
 import {
   atualizarPerfilUsuarios,
   getPerfilUsuariosQueryKey,
+  removerFotoUsuarios,
   usePerfilUsuarios,
 } from '@mony/api-client';
-import type { DadosAtualizacaoPerfil } from '@mony/shared/usuario';
+import type { DadosAtualizacaoPerfil, Perfil } from '@mony/shared/usuario';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useSessao } from '@/stores/sessao';
+
+import { enviarFotoPerfil } from '../lib/foto-perfil';
 
 /** O perfil de quem está logado (`GET /me`). */
 export function usePerfil() {
@@ -24,4 +27,29 @@ export function useAtualizarPerfil() {
       mudarNome(perfil.nome);
     },
   });
+}
+
+/** A foto do perfil (T-162), para o avatar; sem foto, ou antes de o perfil chegar, `null`. */
+export function useFotoPerfil(): string | null {
+  return usePerfil().data?.fotoUrl ?? null;
+}
+
+/** O perfil que a API devolveu vira o do cache: o avatar muda em todas as telas. */
+function useGravarPerfil() {
+  const cliente = useQueryClient();
+  return (perfil: Perfil) => {
+    cliente.setQueryData(getPerfilUsuariosQueryKey(), perfil);
+  };
+}
+
+/** T-162: envia a foto escolhida (já recortada) e a põe no perfil. */
+export function useEnviarFotoPerfil() {
+  const gravar = useGravarPerfil();
+  return useMutation({ mutationFn: enviarFotoPerfil, onSuccess: gravar });
+}
+
+/** `DELETE /me/foto`: o avatar volta às iniciais. */
+export function useRemoverFotoPerfil() {
+  const gravar = useGravarPerfil();
+  return useMutation({ mutationFn: () => removerFotoUsuarios(), onSuccess: gravar });
 }

@@ -160,8 +160,11 @@ Implementado na T-033.
 
 | Rota | Corpo | Resposta |
 |---|---|---|
-| `GET /me` | — | Perfil: nome, e-mail, telefone (e se está verificado), foto, fuso, `onboardingConcluido`, `temSenha`, `loginsSociais` |
+| `GET /me` | — | Perfil: nome, e-mail, telefone (e se está verificado), `fotoUrl`, fuso, `onboardingConcluido`, `temSenha`, `loginsSociais`. A `fotoUrl` é a URL de leitura da foto de perfil, assinada no começo da hora e válida por 2 horas: a mesma a hora toda, para o app não baixar a foto de novo (T-162) |
 | `PATCH /me` | `nome`, `telefone`, `fusoHorario` (só os que mudam) | Perfil. Telefone novo perde a verificação (RN-078) |
+| `POST /me/foto` | `tamanho` (até 2 MB) | 201 + `{ id, metodo, url, cabecalhos, expiraEm }`: a URL de `PUT` (5 min) da foto de perfil, só JPEG, em `usuarios/<id>/perfil/<id da foto>.jpg` (T-162) |
+| `PUT /me/foto` | `id` | Perfil com a foto. A API confere que ela chegou, cabe nos 2 MB e é JPEG de verdade (fora disso, apaga e responde 400); a chave é sempre a da pasta de quem confirma. As outras fotos da pasta saem do S3, inclusive envios nunca confirmados |
+| `DELETE /me/foto` | — | Perfil sem a foto; a pasta das fotos fica vazia |
 | `POST /me/telefone/codigo` | — | 204. Código de 6 dígitos por SMS para o telefone do perfil, com a validade e as tentativas do RN-003 (T-122a). Já verificado: não manda. Sem telefone, 400; provedor de voz fora do ar, 503 |
 | `POST /me/telefone/verificar` | `codigo` | Perfil com `telefoneVerificado: true` (RN-078). Errado, `CODIGO_INVALIDO`; vencido ou pedido antes de trocar o telefone, `CODIGO_EXPIRADO` |
 | `POST /me/dispositivos` | `tokenPush` (ou `null`), `modelo` | 204. Grava no aparelho da sessão |

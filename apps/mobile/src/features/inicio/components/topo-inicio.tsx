@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
+import { useFotoPerfil } from '@/features/mais/hooks/use-perfil';
 import { useSessao } from '@/stores/sessao';
 import { Avatar, BotaoIcone, Icone, Texto } from '@/ui';
 import { cores } from '@/ui/tokens';
@@ -12,13 +13,14 @@ interface PropsTopoInicio {
 }
 
 /**
- * O topo do Início (design, página 3): as iniciais (abrem o Perfil), a
+ * O topo do Início (design, página 3): a foto ou as iniciais (abrem o Perfil), a
  * busca (abre os lançamentos), o período e o sino com o ponto das notificações não lidas.
  */
 export function TopoInicio({ notificacoesNaoLidas, aoEscolherPeriodo }: PropsTopoInicio) {
   const { t } = useTranslation();
   const router = useRouter();
   const nome = useSessao((estado) => estado.usuario?.nome ?? '');
+  const foto = useFotoPerfil();
   const avisoNotificacoes =
     notificacoesNaoLidas === 0
       ? t('inicio.notificacoes')
@@ -35,7 +37,7 @@ export function TopoInicio({ notificacoesNaoLidas, aoEscolherPeriodo }: PropsTop
         }}
         className="active:opacity-70"
       >
-        <Avatar nome={nome} />
+        <Avatar nome={nome} foto={foto} />
       </Pressable>
       <Pressable
         accessibilityRole="button"

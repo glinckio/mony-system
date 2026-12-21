@@ -43,7 +43,7 @@ erDiagram
 
 | Tabela | Campos principais | Relações |
 |---|---|---|
-| `usuarios` | nome, email (único, minúsculo), telefone, senha_hash, foto_url, papel (`usuario`,`admin`), status (`ativo`,`bloqueado`,`excluido`), onboarding_concluido, ultimo_acesso, exclusao_agendada_para e exclusao_cancelou_assinatura (RN-161, T-140b) | raiz |
+| `usuarios` | nome, email (único, minúsculo), telefone, senha_hash, foto_url (a chave da foto de perfil no S3, T-162), papel (`usuario`,`admin`), status (`ativo`,`bloqueado`,`excluido`), onboarding_concluido, ultimo_acesso, exclusao_agendada_para e exclusao_cancelou_assinatura (RN-161, T-140b) | raiz |
 | `logins_sociais` | provedor (`google`,`apple`), id_externo | usuarios. Único (provedor, id_externo) |
 | `dispositivos` | plataforma, token_push, identificador_aparelho, modelo, ultimo_uso | usuarios |
 | `sessoes` | refresh_token_hash, dispositivo_id, familia_id (T-088b), expira_em, revogada_em | usuarios, dispositivos |

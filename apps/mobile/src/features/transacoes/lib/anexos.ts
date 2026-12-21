@@ -7,6 +7,8 @@ import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
+import { enviarDireto } from '@/lib/envio-direto';
+
 /** O anexo como a lista do formulário mostra: o da API e, do recém-enviado, a foto no aparelho. */
 export type AnexoNaTela = Transacao['anexos'][number] & { uriLocal?: string };
 
@@ -73,11 +75,8 @@ export async function escolherPdf(): Promise<ArquivoEscolhido | null> {
 
 /**
  * Envia direto ao S3 (doc 05): pede a URL assinada (`POST /arquivos`) com o tipo e o tamanho e faz
- * o `PUT` com os cabeçalhos que ela exige. O anexo só fica no lançamento quando ele é salvo com o
- * id (`anexoIds`).
- *
- * O `PUT` sai pelo `expo-file-system`, direto do arquivo no aparelho e com o tamanho no cabeçalho
- * (T-058a): pelo `fetch` com o `Blob`, o envio falhava no Android.
+ * o `PUT` com os cabeçalhos que ela exige (`enviarDireto`). O anexo só fica no lançamento quando
+ * ele é salvo com o id (`anexoIds`).
  */
 export async function enviarAnexo(arquivo: ArquivoEscolhido): Promise<AnexoNaTela> {
   const local = new File(arquivo.uri);
@@ -88,20 +87,7 @@ export async function enviarAnexo(arquivo: ArquivoEscolhido): Promise<AnexoNaTel
     tipoConteudo: arquivo.tipoConteudo,
     tamanho,
   });
-  let status: number;
-  try {
-    ({ status } = await local.upload(envio.url, {
-      httpMethod: envio.metodo,
-      headers: envio.cabecalhos,
-    }));
-  } catch (erro) {
-    if (__DEV__) console.warn('[anexo] o envio ao armazenamento falhou', erro);
-    throw new FalhaAnexo('envio');
-  }
-  if (status < 200 || status >= 300) {
-    if (__DEV__) console.warn(`[anexo] o armazenamento respondeu ${String(status)}`);
-    throw new FalhaAnexo('envio');
-  }
+  if (!(await enviarDireto(local, envio, 'anexo'))) throw new FalhaAnexo('envio');
   return {
     id: envio.id,
     tipo: arquivo.tipo,

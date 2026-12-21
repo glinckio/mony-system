@@ -34,6 +34,7 @@ import {
 } from '../autenticacao/dominio/sessoes';
 import { RecuperacaoSenhaRepository } from '../autenticacao/recuperacao-senha.repository';
 import { conferirSenha, gerarHashSenha } from '../autenticacao/senhas';
+import { pastaDasFotos } from '../usuarios/dominio/foto-perfil';
 import { type ContaParaExclusao, ExclusaoContaRepository } from './exclusao-conta.repository';
 
 /** O job da fila `privacidade` que faz a exclusão definitiva de uma conta. */
@@ -187,7 +188,11 @@ export class ExclusaoContaService {
     }
     await this.assinaturas.cancelarParaExclusao(usuarioId);
     await this.agendas.revogarTodas(usuarioId);
-    const chaves = await this.repositorio.chavesDeArquivos(usuarioId);
+    // As fotos de perfil (T-162) pela pasta: inclui as enviadas e nunca confirmadas.
+    const chaves = [
+      ...(await this.repositorio.chavesDeArquivos(usuarioId)),
+      ...(await this.armazenamento.listar(pastaDasFotos(usuarioId))),
+    ];
     for (const chave of chaves) await this.armazenamento.apagar(chave);
     if (!(await this.repositorio.apagar(usuarioId, agora))) return;
     await this.emails.enfileirar(

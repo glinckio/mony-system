@@ -1,10 +1,53 @@
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import * as ImagePicker from 'expo-image-picker';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
 import { useSessao } from '@/stores/sessao';
+
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
+// O envio sai do arquivo no aparelho (T-058a): o falso manda o `PUT` pelo `fetch` dos testes, para
+// ele ficar na mesma lista de pedidos.
+jest.mock('expo-file-system', () => ({
+  File: class {
+    get size(): number {
+      return 80_000;
+    }
+    async upload(
+      mockUrl: string,
+      mockOpcoes: { httpMethod: string; headers: Record<string, string> },
+    ) {
+      const resposta = await fetch(mockUrl, {
+        method: mockOpcoes.httpMethod,
+        headers: mockOpcoes.headers,
+      });
+      return { status: resposta.status, body: '', headers: {} };
+    }
+  },
+}));
+jest.mock('expo-image-manipulator', () => {
+  const salvar = jest.fn(() => Promise.resolve({ uri: 'file:///cache/perfil.jpg' }));
+  const contexto = {
+    crop: jest.fn(() => contexto),
+    resize: jest.fn(() => contexto),
+    renderAsync: jest.fn(() => Promise.resolve({ saveAsync: salvar })),
+  };
+  return {
+    ImageManipulator: { manipulate: jest.fn(() => contexto) },
+    SaveFormat: { JPEG: 'jpeg' },
+    __contexto: contexto,
+  };
+});
+
+const manipulador = jest.requireMock<{
+  __contexto: Record<'crop' | 'resize', jest.Mock>;
+}>('expo-image-manipulator');
 
 const ROTAS = path.resolve(__dirname, '../app');
 const ESPERA = { timeout: 10_000 };
@@ -39,12 +82,18 @@ const EXPORTACAO = {
   concluidaEm: null,
 };
 const URL_DADOS = 'https://arquivos.teste/exportacoes/dados/x.zip';
+const ID_FOTO = '0199a000-0000-7000-8000-0000000000f1';
+const URL_ENVIO_FOTO = `https://arquivos.teste/usuarios/u1/perfil/${ID_FOTO}.jpg?envio`;
+const URL_FOTO = `https://arquivos.teste/usuarios/u1/perfil/${ID_FOTO}.jpg?leitura`;
+
 /** 23/10 às 12:00 em São Paulo. */
 const EXCLUSAO_EM = '2026-10-23T15:00:00.000Z';
 
-function api(opcoes: { temSenha?: boolean; agendadaPara?: string | null } = {}) {
+function api(
+  opcoes: { temSenha?: boolean; agendadaPara?: string | null; fotoUrl?: string | null } = {},
+) {
   const pedidos: Pedido[] = [];
-  let perfil = { ...PERFIL, temSenha: opcoes.temSenha ?? true };
+  let perfil = { ...PERFIL, temSenha: opcoes.temSenha ?? true, fotoUrl: opcoes.fotoUrl ?? null };
   let agendadaPara = opcoes.agendadaPara ?? null;
   let consultasExportacao = 0;
   let consentimentos: {
@@ -80,6 +129,23 @@ function api(opcoes: { temSenha?: boolean; agendadaPara?: string | null } = {}) 
       >,
     };
     pedidos.push(pedido);
+    if (pedido.rota === '/v1/me/foto' && pedido.metodo === 'POST') {
+      const envio = {
+        id: ID_FOTO,
+        metodo: 'PUT',
+        url: URL_ENVIO_FOTO,
+        cabecalhos: { 'content-type': 'image/jpeg' },
+        expiraEm: '2026-12-21T15:05:00.000Z',
+      };
+      return Promise.resolve(new Response(JSON.stringify(envio), { status: 201 }));
+    }
+    if (endereco === URL_ENVIO_FOTO) {
+      return Promise.resolve(new Response(null, { status: 200 }));
+    }
+    if (pedido.rota === '/v1/me/foto') {
+      perfil = { ...perfil, fotoUrl: pedido.metodo === 'PUT' ? URL_FOTO : null };
+      return Promise.resolve(new Response(JSON.stringify(perfil), { status: 200 }));
+    }
     if (pedido.rota === '/v1/me' && pedido.metodo === 'PATCH') {
       perfil = { ...perfil, ...pedido.corpo };
       return Promise.resolve(new Response(JSON.stringify(perfil), { status: 200 }));
@@ -362,6 +428,119 @@ describe('aba Mais e Perfil (T-057)', () => {
       expect(
         pedidos.filter(({ metodo, rota }) => metodo === 'DELETE' && rota === '/v1/me/exclusao'),
       ).toHaveLength(1);
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-162 foto da galeria: recortada em quadrado, enviada direto ao S3 e no lugar das iniciais',
+    async () => {
+      const pedidos = api();
+      jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
+        canceled: false,
+        assets: [{ uri: 'file:///galeria/foto.jpg', width: 3000, height: 4000 }],
+      });
+      renderRouter(ROTAS, { initialUrl: '/mais/perfil' });
+
+      fireEvent.press(
+        await screen.findByRole('button', { name: 'Mudar a foto do perfil' }, ESPERA),
+      );
+      expect(
+        await screen.findByRole('header', { name: 'Foto do perfil' }, ESPERA),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Tirar foto' })).toBeOnTheScreen();
+      // Sem foto, nada para remover.
+      expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
+      fireEvent.press(screen.getByRole('button', { name: 'Escolher da galeria' }));
+
+      expect(await screen.findByTestId('avatar-foto', {}, ESPERA)).toHaveProp('source', {
+        uri: URL_FOTO,
+      });
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ allowsEditing: true, aspect: [1, 1] }),
+      );
+      // O Android nem sempre devolve quadrada: o centro vira o quadrado, reduzido a 512 px.
+      expect(manipulador.__contexto.crop).toHaveBeenCalledWith({
+        originX: 0,
+        originY: 500,
+        width: 3000,
+        height: 3000,
+      });
+      expect(manipulador.__contexto.resize).toHaveBeenCalledWith({ width: 512, height: 512 });
+      const rotas = pedidos
+        .filter(({ rota }) => rota.includes('/foto') || rota.includes('/perfil/'))
+        .map(({ metodo, rota }) => `${metodo} ${rota}`);
+      expect(rotas).toEqual([
+        'POST /v1/me/foto',
+        `PUT /usuarios/u1/perfil/${ID_FOTO}.jpg`,
+        'PUT /v1/me/foto',
+      ]);
+      expect(pedidos.find(({ rota }) => rota === '/v1/me/foto')?.corpo).toEqual({
+        tamanho: 80_000,
+      });
+      expect(
+        pedidos.find(({ metodo, rota }) => metodo === 'PUT' && rota === '/v1/me/foto')?.corpo,
+      ).toEqual({ id: ID_FOTO });
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-162 remover a foto volta às iniciais',
+    async () => {
+      const pedidos = api({ fotoUrl: URL_FOTO });
+      renderRouter(ROTAS, { initialUrl: '/mais/perfil' });
+
+      expect(await screen.findByTestId('avatar-foto', {}, ESPERA)).toBeOnTheScreen();
+      fireEvent.press(screen.getByRole('button', { name: 'Mudar a foto do perfil' }));
+      fireEvent.press(await screen.findByRole('button', { name: 'Remover foto' }, ESPERA));
+
+      expect(await screen.findByText('AS', {}, ESPERA)).toBeOnTheScreen();
+      expect(screen.queryByTestId('avatar-foto')).toBeNull();
+      expect(
+        pedidos.some(({ metodo, rota }) => metodo === 'DELETE' && rota === '/v1/me/foto'),
+      ).toBe(true);
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-162 câmera sem permissão: avisa e não envia nada',
+    async () => {
+      const pedidos = api();
+      jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValueOnce({
+        granted: false,
+      } as ImagePicker.CameraPermissionResponse);
+      renderRouter(ROTAS, { initialUrl: '/mais/perfil' });
+
+      fireEvent.press(
+        await screen.findByRole('button', { name: 'Mudar a foto do perfil' }, ESPERA),
+      );
+      fireEvent.press(await screen.findByRole('button', { name: 'Tirar foto' }, ESPERA));
+
+      expect(
+        await screen.findByText(
+          'Libere a câmera nas configurações do celular para tirar a foto.',
+          {},
+          ESPERA,
+        ),
+      ).toBeOnTheScreen();
+      expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+      expect(pedidos.some(({ rota }) => rota === '/v1/me/foto')).toBe(false);
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-162 a foto aparece na aba Mais; se não carregar, ficam as iniciais',
+    async () => {
+      api({ fotoUrl: URL_FOTO });
+      renderRouter(ROTAS, { initialUrl: '/mais' });
+
+      const foto = await screen.findByTestId('avatar-foto', {}, ESPERA);
+      expect(foto).toHaveProp('source', { uri: URL_FOTO });
+      fireEvent(foto, 'error');
+      expect(await screen.findByText('AS', {}, ESPERA)).toBeOnTheScreen();
     },
     TEMPO_LIMITE_MS,
   );
