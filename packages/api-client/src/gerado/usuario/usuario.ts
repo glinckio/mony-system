@@ -24,8 +24,11 @@ import type {
 import type {
   AtualizacaoOnboardingDto,
   AtualizacaoPerfilDto,
+  ConfirmacaoFotoPerfilDto,
+  EnvioFotoPerfilDto,
   ExclusaoContaDto,
   ExportacaoDadosDto,
+  NovaFotoPerfilDto,
   OnboardingDto,
   PedidoExclusaoContaDto,
   PerfilDto,
@@ -348,6 +351,230 @@ export const useAtualizarPerfilUsuarios = <TError = unknown, TContext = unknown>
   TContext
 > => {
   return useMutation(getAtualizarPerfilUsuariosMutationOptions(options), queryClient);
+};
+export const getPrepararFotoUsuariosUrl = () => {
+  return `/v1/me/foto`;
+};
+
+export const prepararFotoUsuarios = async (
+  novaFotoPerfilDto: NovaFotoPerfilDto,
+  options?: Parameters<typeof requisicao>[1],
+): Promise<EnvioFotoPerfilDto> => {
+  return requisicao<EnvioFotoPerfilDto>(getPrepararFotoUsuariosUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(novaFotoPerfilDto),
+  });
+};
+
+export const getPrepararFotoUsuariosMutationKey = () => ['prepararFotoUsuarios'] as const;
+
+export const getPrepararFotoUsuariosMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof prepararFotoUsuarios>>,
+    TError,
+    PrepararFotoUsuariosMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof requisicao>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof prepararFotoUsuarios>>,
+  TError,
+  PrepararFotoUsuariosMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPrepararFotoUsuariosMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof prepararFotoUsuarios>>,
+    PrepararFotoUsuariosMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return prepararFotoUsuarios(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PrepararFotoUsuariosMutationResult = NonNullable<
+  Awaited<ReturnType<typeof prepararFotoUsuarios>>
+>;
+export type PrepararFotoUsuariosMutationBody = NovaFotoPerfilDto;
+export type PrepararFotoUsuariosMutationError = unknown;
+export type PrepararFotoUsuariosMutationVariables = { data: NovaFotoPerfilDto };
+
+export const usePrepararFotoUsuarios = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof prepararFotoUsuarios>>,
+      TError,
+      PrepararFotoUsuariosMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof requisicao>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof prepararFotoUsuarios>>,
+  TError,
+  PrepararFotoUsuariosMutationVariables,
+  TContext
+> => {
+  return useMutation(getPrepararFotoUsuariosMutationOptions(options), queryClient);
+};
+export const getConfirmarFotoUsuariosUrl = () => {
+  return `/v1/me/foto`;
+};
+
+export const confirmarFotoUsuarios = async (
+  confirmacaoFotoPerfilDto: ConfirmacaoFotoPerfilDto,
+  options?: Parameters<typeof requisicao>[1],
+): Promise<PerfilDto> => {
+  return requisicao<PerfilDto>(getConfirmarFotoUsuariosUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(confirmacaoFotoPerfilDto),
+  });
+};
+
+export const getConfirmarFotoUsuariosMutationKey = () => ['confirmarFotoUsuarios'] as const;
+
+export const getConfirmarFotoUsuariosMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmarFotoUsuarios>>,
+    TError,
+    ConfirmarFotoUsuariosMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof requisicao>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof confirmarFotoUsuarios>>,
+  TError,
+  ConfirmarFotoUsuariosMutationVariables,
+  TContext
+> => {
+  const mutationKey = getConfirmarFotoUsuariosMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof confirmarFotoUsuarios>>,
+    ConfirmarFotoUsuariosMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return confirmarFotoUsuarios(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfirmarFotoUsuariosMutationResult = NonNullable<
+  Awaited<ReturnType<typeof confirmarFotoUsuarios>>
+>;
+export type ConfirmarFotoUsuariosMutationBody = ConfirmacaoFotoPerfilDto;
+export type ConfirmarFotoUsuariosMutationError = unknown;
+export type ConfirmarFotoUsuariosMutationVariables = { data: ConfirmacaoFotoPerfilDto };
+
+export const useConfirmarFotoUsuarios = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof confirmarFotoUsuarios>>,
+      TError,
+      ConfirmarFotoUsuariosMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof requisicao>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof confirmarFotoUsuarios>>,
+  TError,
+  ConfirmarFotoUsuariosMutationVariables,
+  TContext
+> => {
+  return useMutation(getConfirmarFotoUsuariosMutationOptions(options), queryClient);
+};
+export const getRemoverFotoUsuariosUrl = () => {
+  return `/v1/me/foto`;
+};
+
+export const removerFotoUsuarios = async (
+  options?: Parameters<typeof requisicao>[1],
+): Promise<PerfilDto> => {
+  return requisicao<PerfilDto>(getRemoverFotoUsuariosUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getRemoverFotoUsuariosMutationKey = () => ['removerFotoUsuarios'] as const;
+
+export const getRemoverFotoUsuariosMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removerFotoUsuarios>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof requisicao>;
+}): UseMutationOptions<Awaited<ReturnType<typeof removerFotoUsuarios>>, TError, void, TContext> => {
+  const mutationKey = getRemoverFotoUsuariosMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removerFotoUsuarios>>,
+    void
+  > = () => {
+    return removerFotoUsuarios(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoverFotoUsuariosMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removerFotoUsuarios>>
+>;
+
+export type RemoverFotoUsuariosMutationError = unknown;
+
+export const useRemoverFotoUsuarios = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof removerFotoUsuarios>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof requisicao>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof removerFotoUsuarios>>, TError, void, TContext> => {
+  return useMutation(getRemoverFotoUsuariosMutationOptions(options), queryClient);
 };
 export const getPedirCodigoTelefoneUsuariosUrl = () => {
   return `/v1/me/telefone/codigo`;

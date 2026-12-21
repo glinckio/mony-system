@@ -1,8 +1,28 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Ip,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { type EnvioArquivo, esquemaEnvioArquivo } from '@mony/shared/arquivos';
 import {
   esquemaAtualizacaoOnboarding,
   esquemaAtualizacaoPerfil,
+  esquemaConfirmacaoFotoPerfil,
+  esquemaNovaFotoPerfil,
   esquemaOnboarding,
   esquemaPerfil,
   esquemaRegistroDispositivo,
@@ -14,6 +34,7 @@ import {
 import type { UsuarioAutenticado } from '../../core/auth/tokens-acesso';
 import { UsuarioAtual } from '../../core/auth/usuario-atual.decorator';
 import { criarDto } from '../../core/openapi/dto';
+import { FotoPerfilService } from './foto-perfil.service';
 import { UsuariosService } from './usuarios.service';
 import { VerificacaoTelefoneService } from './verificacao-telefone.service';
 
@@ -23,6 +44,9 @@ class RegistroDispositivoDto extends criarDto(esquemaRegistroDispositivo) {}
 class OnboardingDto extends criarDto(esquemaOnboarding) {}
 class AtualizacaoOnboardingDto extends criarDto(esquemaAtualizacaoOnboarding) {}
 class VerificacaoTelefoneDto extends criarDto(esquemaVerificacaoTelefone) {}
+class NovaFotoPerfilDto extends criarDto(esquemaNovaFotoPerfil) {}
+class ConfirmacaoFotoPerfilDto extends criarDto(esquemaConfirmacaoFotoPerfil) {}
+class EnvioFotoPerfilDto extends criarDto(esquemaEnvioArquivo) {}
 
 /** Rotas do usuário logado (docs/arquitetura/05). */
 @ApiTags('usuario')
@@ -31,6 +55,7 @@ class VerificacaoTelefoneDto extends criarDto(esquemaVerificacaoTelefone) {}
 export class UsuariosController {
   constructor(
     private readonly usuarios: UsuariosService,
+    private readonly fotos: FotoPerfilService,
     private readonly verificacao: VerificacaoTelefoneService,
   ) {}
 
@@ -47,6 +72,37 @@ export class UsuariosController {
     @Body() dados: AtualizacaoPerfilDto,
   ): Promise<Perfil> {
     return this.usuarios.atualizarPerfil(usuario.id, dados);
+  }
+
+  /** T-162: a URL para enviar a foto de perfil (JPEG) direto ao S3. */
+  @Post('foto')
+  @ApiCreatedResponse({
+    type: EnvioFotoPerfilDto,
+    description: 'URL para enviar a foto por PUT (vale 5 minutos).',
+  })
+  prepararFoto(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Body() dados: NovaFotoPerfilDto,
+  ): Promise<EnvioArquivo> {
+    return this.fotos.preparar(usuario.id, dados);
+  }
+
+  /** A foto enviada vira a do perfil; a antiga sai do S3. */
+  @Put('foto')
+  @ApiOkResponse({ type: PerfilDto, description: 'Perfil com a foto nova.' })
+  async confirmarFoto(
+    @UsuarioAtual() usuario: UsuarioAutenticado,
+    @Body() dados: ConfirmacaoFotoPerfilDto,
+  ): Promise<Perfil> {
+    await this.fotos.confirmar(usuario.id, dados);
+    return this.usuarios.perfil(usuario.id);
+  }
+
+  @Delete('foto')
+  @ApiOkResponse({ type: PerfilDto, description: 'Perfil sem a foto.' })
+  async removerFoto(@UsuarioAtual() usuario: UsuarioAutenticado): Promise<Perfil> {
+    await this.fotos.remover(usuario.id);
+    return this.usuarios.perfil(usuario.id);
   }
 
   /** RN-078: o código de 6 dígitos por SMS; telefone já verificado não recebe outro. */

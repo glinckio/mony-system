@@ -13,6 +13,7 @@ import type { UsuarioAutenticado } from '../../core/auth/tokens-acesso';
 import { Clock } from '../../core/clock/clock';
 import { ErroDominio } from '../../core/erros/erro-dominio';
 import { chaveDica, chaveEtapa, montarOnboarding } from './dominio/onboarding';
+import { FotoPerfilService } from './foto-perfil.service';
 import { UsuariosRepository } from './usuarios.repository';
 
 /** Perfil, aparelho e onboarding do usuário logado (docs/arquitetura/04 e 05). */
@@ -20,6 +21,7 @@ import { UsuariosRepository } from './usuarios.repository';
 export class UsuariosService {
   constructor(
     private readonly repositorio: UsuariosRepository,
+    private readonly fotos: FotoPerfilService,
     private readonly clock: Clock,
   ) {}
 
@@ -32,7 +34,7 @@ export class UsuariosService {
       email: usuario.email,
       telefone: usuario.telefone,
       telefoneVerificado: usuario.telefoneVerificadoEm !== null,
-      fotoUrl: usuario.fotoUrl,
+      fotoUrl: await this.fotos.url(usuario.fotoUrl),
       fusoHorario: usuario.fusoHorario,
       onboardingConcluido: usuario.onboardingConcluido,
       temSenha: usuario.senhaHash !== null,

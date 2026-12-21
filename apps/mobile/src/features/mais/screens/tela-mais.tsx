@@ -7,6 +7,7 @@ import { Avatar, Card, Icone, type NomeIcone, Tela, Texto } from '@/ui';
 import { cores } from '@/ui/tokens';
 
 import { Linha } from '../components/linha';
+import { useFotoPerfil } from '../hooks/use-perfil';
 
 type ChaveAtalho =
   | 'orcamentos'
@@ -44,6 +45,7 @@ export default function TelaMais() {
   const { t } = useTranslation();
   const router = useRouter();
   const nome = useSessao((estado) => estado.usuario?.nome ?? '');
+  const foto = useFotoPerfil();
   const linhas = Array.from({ length: Math.ceil(ATALHOS.length / POR_LINHA) }, (_, indice) =>
     ATALHOS.slice(indice * POR_LINHA, (indice + 1) * POR_LINHA),
   );
@@ -65,7 +67,7 @@ export default function TelaMais() {
           className="active:opacity-70"
         >
           <Card className="flex-row items-center gap-3">
-            <Avatar nome={nome} />
+            <Avatar nome={nome} foto={foto} />
             <Texto variante="titulo" className="flex-1" numberOfLines={1}>
               {nome}
             </Texto>

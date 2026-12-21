@@ -36,6 +36,7 @@ import GraduationCap from 'lucide-react-native/icons/graduation-cap';
 import Hamburger from 'lucide-react-native/icons/hamburger';
 import HeartPulse from 'lucide-react-native/icons/heart-pulse';
 import House from 'lucide-react-native/icons/house';
+import ImageIcon from 'lucide-react-native/icons/image';
 import Landmark from 'lucide-react-native/icons/landmark';
 import Laptop from 'lucide-react-native/icons/laptop';
 import Lightbulb from 'lucide-react-native/icons/lightbulb';
@@ -122,6 +123,7 @@ const ICONES = {
   hamburger: Hamburger,
   'heart-pulse': HeartPulse,
   house: House,
+  image: ImageIcon,
   landmark: Landmark,
   laptop: Laptop,
   lightbulb: Lightbulb,

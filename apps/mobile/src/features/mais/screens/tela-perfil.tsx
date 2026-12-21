@@ -16,7 +16,7 @@ import { sair } from '@/lib/auth/sessao';
 import { configApp, urlDocumento } from '@/lib/config';
 import { usoDeApps } from '@/lib/uso-de-apps';
 import { useSessao } from '@/stores/sessao';
-import { Avatar, Cabecalho, Card, Etiqueta, Icone, Tela, Texto } from '@/ui';
+import { Cabecalho, Card, Etiqueta, Icone, Tela, Texto } from '@/ui';
 import { cores } from '@/ui/tokens';
 
 import { dataNoFuso } from '@mony/shared/datas';
@@ -25,6 +25,7 @@ import { useDataCurta } from '@/lib/datas-texto';
 
 import { FolhaExcluirConta } from '../components/folha-excluir-conta';
 import { FolhaExportarDados } from '../components/folha-exportar-dados';
+import { FotoDoPerfil } from '../components/foto-do-perfil';
 import { Linha } from '../components/linha';
 import { useExclusaoConta } from '../hooks/use-exclusao-conta';
 import { usePerfil } from '../hooks/use-perfil';
@@ -41,7 +42,7 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 /**
- * Perfil e configurações (design, página 9): dados pessoais, seu plano (T-100), biometria (RN-005),
+ * Perfil e configurações (design, página 9): a foto (T-162), dados pessoais, seu plano (T-100), biometria (RN-005),
  * alertas da Mony (T-087), permissões, rever o tutorial, exportar os dados (RN-160), sair e excluir
  * a conta (RN-161); o modo escuro não existe (o app é só escuro, T-017).
  */
@@ -108,7 +109,7 @@ export default function TelaPerfil() {
       />
       <ScrollView contentContainerClassName="gap-4 pb-8 pt-2">
         <View className="items-center gap-1">
-          <Avatar nome={nome} tamanho={64} />
+          <FotoDoPerfil nome={nome} />
           <Texto variante="titulo">{nome}</Texto>
           {perfil.data ? (
             <Texto variante="corpo-sm" cor="suave">

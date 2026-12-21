@@ -264,6 +264,12 @@ describe.runIf(ativo)('integração: excluir a conta', () => {
         tamanho: 3,
       },
     });
+    // A foto de perfil (T-162) e um envio de foto que nunca foi confirmado.
+    const fotoPerfil = `usuarios/${ana.usuarioId}/perfil/${randomUUID()}.jpg`;
+    const fotoEsquecida = `usuarios/${ana.usuarioId}/perfil/${randomUUID()}.jpg`;
+    armazenamento.simularEnvio(fotoPerfil, 60_000, 'image/jpeg');
+    armazenamento.simularEnvio(fotoEsquecida, 60_000, 'image/jpeg');
+    await prisma.usuario.update({ where: { id: ana.usuarioId }, data: { fotoUrl: fotoPerfil } });
 
     // Sem senha: o código vai por e-mail e não serve para trocar a senha.
     expect((await chamar(ana, 'POST', '/me/exclusao/codigo')).statusCode).toBe(204);
@@ -306,6 +312,8 @@ describe.runIf(ativo)('integração: excluir a conta', () => {
 
     expect(cobranca.assinaturas.get(assinaturaId)?.situacao).toBe('encerrada');
     expect(armazenamento.objetos.has(chaveAnexo)).toBe(false);
+    expect(armazenamento.objetos.has(fotoPerfil)).toBe(false);
+    expect(armazenamento.objetos.has(fotoEsquecida)).toBe(false);
     const conta = await prisma.usuario.findUniqueOrThrow({ where: { id: ana.usuarioId } });
     expect(conta).toMatchObject({
       status: 'excluido',
@@ -313,6 +321,7 @@ describe.runIf(ativo)('integração: excluir a conta', () => {
       email: `excluida-${ana.usuarioId}@excluida.invalid`,
       telefone: null,
       senhaHash: null,
+      fotoUrl: null,
     });
     const onde = { where: { usuarioId: ana.usuarioId } };
     expect(await prisma.transacao.count(onde)).toBe(0);

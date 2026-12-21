@@ -62,4 +62,40 @@ describe('armazenamento S3 (doc 11)', () => {
       'http://localhost:8333/mony-local/usuarios/u1/a.png',
     );
   });
+
+  it('T-162 assinada num instante fixo, a URL de leitura se repete e vale a partir dele', async () => {
+    const s3 = new ArmazenamentoS3(cliente(), 'mony-arquivos');
+    const assinadaEm = new Date('2026-12-21T15:00:00Z');
+    const primeira = await s3.urlDeLeitura('usuarios/u1/perfil/f.jpg', 7200, undefined, assinadaEm);
+    const segunda = await s3.urlDeLeitura('usuarios/u1/perfil/f.jpg', 7200, undefined, assinadaEm);
+    expect(segunda).toBe(primeira);
+    const url = new URL(primeira);
+    expect(url.searchParams.get('X-Amz-Date')).toBe('20261221T150000Z');
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('7200');
+  });
+
+  it('T-162 lista a pasta inteira, página por página', async () => {
+    const s3Cliente = cliente();
+    const s3 = new ArmazenamentoS3(s3Cliente, 'mony-arquivos');
+    const envio = vi.spyOn(s3Cliente, 'send');
+    envio.mockResolvedValueOnce({
+      Contents: [{ Key: 'usuarios/u1/perfil/a.jpg' }],
+      IsTruncated: true,
+      NextContinuationToken: 'proxima',
+    } as never);
+    envio.mockResolvedValueOnce({
+      Contents: [{ Key: 'usuarios/u1/perfil/b.jpg' }],
+      IsTruncated: false,
+    } as never);
+    await expect(s3.listar('usuarios/u1/perfil/')).resolves.toEqual([
+      'usuarios/u1/perfil/a.jpg',
+      'usuarios/u1/perfil/b.jpg',
+    ]);
+    const segunda = envio.mock.calls[1]?.[0] as unknown as { input: Record<string, unknown> };
+    expect(segunda.input).toMatchObject({
+      Bucket: 'mony-arquivos',
+      Prefix: 'usuarios/u1/perfil/',
+      ContinuationToken: 'proxima',
+    });
+  });
 });

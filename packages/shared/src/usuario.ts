@@ -15,6 +15,10 @@ export const esquemaPerfil = z.object({
   telefone: z.string().nullable(),
   /** Telefone confirmado, exigido para lembrete por ligação (RN-078). */
   telefoneVerificado: z.boolean(),
+  /**
+   * A foto de perfil (T-162): URL de leitura que vale pelo menos 1 hora e é a mesma dentro da
+   * hora, para o app não baixar a foto de novo a cada consulta. Sem foto, `null`.
+   */
   fotoUrl: z.string().nullable(),
   /** Fuso IANA usado para dia, mês e horário de silêncio (ADR-008). */
   fusoHorario: z.string(),
@@ -41,6 +45,21 @@ export const esquemaAtualizacaoPerfil = z.object({
     .refine(ehFusoValido, { error: 'Fuso horário IANA, ex.: America/Sao_Paulo' })
     .optional(),
 });
+
+/**
+ * Foto de perfil (T-162): JPEG quadrado, reduzido no aparelho (512 px). Até 2 MB, folgado para a
+ * foto reduzida e pequeno para guardar e baixar.
+ */
+export const TAMANHO_MAXIMO_FOTO_PERFIL = 2 * 1024 * 1024;
+
+/** `POST /me/foto`: pede a URL para enviar a foto direto ao S3, como os anexos (doc 05). */
+export const esquemaNovaFotoPerfil = z.object({
+  /** Tamanho em bytes; conferido de novo quando a foto é confirmada. */
+  tamanho: z.number().int().min(1).max(TAMANHO_MAXIMO_FOTO_PERFIL),
+});
+
+/** `PUT /me/foto`: a foto enviada, pelo `id` que veio no `POST /me/foto`, vira a do perfil. */
+export const esquemaConfirmacaoFotoPerfil = z.object({ id: z.uuid() });
 
 /**
  * `POST /me/dispositivos`: o aparelho da sessão atual informa o token de push (doc 09). `null`
@@ -101,6 +120,8 @@ export const esquemaAtualizacaoOnboarding = z.object({
 export type Perfil = z.infer<typeof esquemaPerfil>;
 export type DadosAtualizacaoPerfil = z.infer<typeof esquemaAtualizacaoPerfil>;
 export type DadosRegistroDispositivo = z.infer<typeof esquemaRegistroDispositivo>;
+export type DadosNovaFotoPerfil = z.infer<typeof esquemaNovaFotoPerfil>;
+export type DadosConfirmacaoFotoPerfil = z.infer<typeof esquemaConfirmacaoFotoPerfil>;
 export type Onboarding = z.infer<typeof esquemaOnboarding>;
 export type DadosAtualizacaoOnboarding = z.infer<typeof esquemaAtualizacaoOnboarding>;
 

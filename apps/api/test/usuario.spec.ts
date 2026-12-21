@@ -150,6 +150,9 @@ describe('rotas', () => {
       ['POST', '/v1/me/dispositivos'],
       ['GET', '/v1/me/onboarding'],
       ['PATCH', '/v1/me/onboarding'],
+      ['POST', '/v1/me/foto'],
+      ['PUT', '/v1/me/foto'],
+      ['DELETE', '/v1/me/foto'],
     ] as const) {
       expect((await api.inject({ method, url, payload: {} })).statusCode).toBe(401);
     }

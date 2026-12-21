@@ -84,6 +84,20 @@ export const textosMais = {
       telefone: 'Informe um celular com DDD, ex.: (11) 98765-4321.',
     },
   },
+  /** T-162: a foto de perfil, pelo avatar do Perfil. */
+  foto: {
+    mudar: 'Mudar a foto do perfil',
+    titulo: 'Foto do perfil',
+    camera: 'Tirar foto',
+    galeria: 'Escolher da galeria',
+    remover: 'Remover foto',
+    erros: {
+      semPermissao: 'Libere a câmera nas configurações do celular para tirar a foto.',
+      grande: 'A foto ficou grande demais. Tente outra.',
+      envio: 'Não deu para enviar a foto. Tente de novo.',
+      remover: 'Não deu para remover a foto. Tente de novo.',
+    },
+  },
   /** LGPD (doc 11, T-140e): o que a pessoa autorizou, com [Revogar]. */
   consentimentos: {
     titulo: 'Suas autorizações',

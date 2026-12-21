@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NotFound,
   PutObjectCommand,
   S3Client,
@@ -27,13 +28,24 @@ export interface ObjetoArquivo {
 export abstract class ArmazenamentoArquivos {
   /** URL de `PUT` que só aceita o tipo de conteúdo informado. */
   abstract urlDeEnvio(chave: string, tipoConteudo: string, segundos: number): Promise<string>;
-  /** Com `nomeArquivo`, quem abre a URL baixa o arquivo com esse nome. */
-  abstract urlDeLeitura(chave: string, segundos: number, nomeArquivo?: string): Promise<string>;
+  /**
+   * Com `nomeArquivo`, quem abre a URL baixa o arquivo com esse nome. Com `assinadaEm`, a URL é
+   * assinada nesse instante e vale `segundos` a partir dele: o mesmo instante dá a mesma URL, e o
+   * app não baixa de novo o que já tem (a foto de perfil, T-162).
+   */
+  abstract urlDeLeitura(
+    chave: string,
+    segundos: number,
+    nomeArquivo?: string,
+    assinadaEm?: Date,
+  ): Promise<string>;
   /** `null` quando o arquivo ainda não foi enviado. */
   abstract consultar(chave: string): Promise<ObjetoArquivo | null>;
   /** Os primeiros `bytes` do arquivo, para conferir o tipo real (T-144b). */
   abstract lerInicio(chave: string, bytes: number): Promise<Uint8Array>;
   abstract apagar(chave: string): Promise<void>;
+  /** As chaves que começam por `prefixo` (uma pasta, terminada em `/`). */
+  abstract listar(prefixo: string): Promise<string[]>;
   /** Grava um arquivo gerado no servidor (o worker, nas exportações). */
   abstract gravar(chave: string, corpo: Uint8Array, tipoConteudo: string): Promise<void>;
 }
@@ -56,7 +68,12 @@ export class ArmazenamentoS3 extends ArmazenamentoArquivos {
     );
   }
 
-  urlDeLeitura(chave: string, segundos: number, nomeArquivo?: string): Promise<string> {
+  urlDeLeitura(
+    chave: string,
+    segundos: number,
+    nomeArquivo?: string,
+    assinadaEm?: Date,
+  ): Promise<string> {
     return getSignedUrl(
       this.cliente,
       new GetObjectCommand({
@@ -66,7 +83,7 @@ export class ArmazenamentoS3 extends ArmazenamentoArquivos {
           ? {}
           : { ResponseContentDisposition: `attachment; filename="${nomeArquivo}"` }),
       }),
-      { expiresIn: segundos },
+      { expiresIn: segundos, ...(assinadaEm === undefined ? {} : { signingDate: assinadaEm }) },
     );
   }
 
@@ -96,6 +113,23 @@ export class ArmazenamentoS3 extends ArmazenamentoArquivos {
 
   async apagar(chave: string): Promise<void> {
     await this.cliente.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: chave }));
+  }
+
+  async listar(prefixo: string): Promise<string[]> {
+    const chaves: string[] = [];
+    let continuacao: string | undefined;
+    do {
+      const resposta = await this.cliente.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefixo,
+          ...(continuacao === undefined ? {} : { ContinuationToken: continuacao }),
+        }),
+      );
+      for (const { Key } of resposta.Contents ?? []) if (Key !== undefined) chaves.push(Key);
+      continuacao = resposta.IsTruncated === true ? resposta.NextContinuationToken : undefined;
+    } while (continuacao !== undefined);
+    return chaves;
   }
 
   async gravar(chave: string, corpo: Uint8Array, tipoConteudo: string): Promise<void> {
@@ -140,6 +174,10 @@ export class ArmazenamentoDesligado extends ArmazenamentoArquivos {
     return this.erro();
   }
 
+  listar(): Promise<string[]> {
+    return this.erro();
+  }
+
   gravar(): Promise<void> {
     return this.erro();
   }
@@ -180,10 +218,16 @@ export class ArmazenamentoMemoria extends ArmazenamentoArquivos {
     return Promise.resolve(`https://arquivos.teste/${chave}?envio&${parametros.toString()}`);
   }
 
-  urlDeLeitura(chave: string, segundos: number, nomeArquivo?: string): Promise<string> {
+  urlDeLeitura(
+    chave: string,
+    segundos: number,
+    nomeArquivo?: string,
+    assinadaEm?: Date,
+  ): Promise<string> {
     const nome = nomeArquivo === undefined ? '' : `&nome=${encodeURIComponent(nomeArquivo)}`;
+    const assinada = assinadaEm === undefined ? '' : `&assinada=${assinadaEm.toISOString()}`;
     return Promise.resolve(
-      `https://arquivos.teste/${chave}?leitura&validade=${String(segundos)}${nome}`,
+      `https://arquivos.teste/${chave}?leitura&validade=${String(segundos)}${nome}${assinada}`,
     );
   }
 
@@ -204,6 +248,10 @@ export class ArmazenamentoMemoria extends ArmazenamentoArquivos {
     this.objetos.delete(chave);
     this.conteudos.delete(chave);
     return Promise.resolve();
+  }
+
+  listar(prefixo: string): Promise<string[]> {
+    return Promise.resolve([...this.objetos.keys()].filter((chave) => chave.startsWith(prefixo)));
   }
 
   gravar(chave: string, corpo: Uint8Array, tipoConteudo: string): Promise<void> {
