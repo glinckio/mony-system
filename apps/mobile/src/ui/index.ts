@@ -14,7 +14,7 @@ export { Chip, type PropsChip } from './chip';
 export { juntarClasses } from './classes';
 export { Erro, type PropsErro } from './erro';
 export { Etiqueta, type PropsEtiqueta, type TomEtiqueta } from './etiqueta';
-export { Folha, type PropsFolha } from './folha';
+export { ESPERA_MAXIMA_FOLHA_MS, Folha, type PropsFolha, useDepoisDeFechar } from './folha';
 export { GrupoOpcoes, type Opcao, type PropsGrupoOpcoes } from './grupo-opcoes';
 export { Icone, type NomeIcone, type PropsIcone } from './icone';
 export { Logo, type PropsLogo } from './logo';

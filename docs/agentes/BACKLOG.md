@@ -462,3 +462,5 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - dep: T-057 · docs: 04, 05, 06, 11 · pedido do cliente em 2026-12-21
 - [x] **T-163** Mony acusava erro falso num lembrete que repete: ao criar outro lembrete, conferia a lista sem ninguém pedir e lia a data (a próxima vez que toca) como se fosse a do pedido. A `consultar_lembretes` passa a mandar `proximaVez` e a repetição em palavras, diz quando usar, e o prompt pede para não comentar os outros lembretes (PR #208)
   - dep: T-086a · docs: 08 · print do cliente em 2026-12-21
+- [x] **T-164** Galeria não abria no iPhone pela folha da foto de perfil (e, pelo mesmo motivo, a galeria, o PDF e o leitor de QR da folha do chat): a ação agora espera a folha sumir (`useDepoisDeFechar`)
+  - dep: T-162 · docs: 04 · teste do dono no TestFlight (build 15) em 2026-12-21

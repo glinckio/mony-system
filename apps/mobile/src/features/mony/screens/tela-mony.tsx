@@ -15,7 +15,17 @@ import { duracaoParaTexto, useGravador } from '@/features/mony/lib/gravador';
 import { daConversa, type Mensagem } from '@/features/mony/lib/mensagens';
 import { Dica } from '@/features/onboarding/components/dica';
 import { rotaDoLink } from '@/lib/links-internos';
-import { Botao, BotaoIcone, Campo, cores, EvitaTeclado, Icone, Tela, Texto } from '@/ui';
+import {
+  Botao,
+  BotaoIcone,
+  Campo,
+  cores,
+  EvitaTeclado,
+  Icone,
+  Tela,
+  Texto,
+  useDepoisDeFechar,
+} from '@/ui';
 
 /**
  * Chat da Mony (doc 04, T-069): abre com o histórico (`GET /mony/conversa`, mais antigas ao subir),
@@ -33,6 +43,7 @@ export default function TelaMony() {
   const chat = useChatMony(doServidor);
   const [texto, definirTexto] = useState('');
   const [escolhendo, definirEscolhendo] = useState(false);
+  const { depois, aoSumir } = useDepoisDeFechar();
   const [lendoQr, definirLendoQr] = useState(false);
   const [buscando, definirBuscando] = useState(false);
 
@@ -213,12 +224,15 @@ export default function TelaMony() {
         }}
         aoEscolher={(origem) => {
           definirEscolhendo(false);
-          void chat.enviarDocumento(origem);
+          depois(() => void chat.enviarDocumento(origem));
         }}
         aoLerQr={() => {
           definirEscolhendo(false);
-          definirLendoQr(true);
+          depois(() => {
+            definirLendoQr(true);
+          });
         }}
+        aoSumir={aoSumir}
       />
       <LeitorQr
         visivel={lendoQr}

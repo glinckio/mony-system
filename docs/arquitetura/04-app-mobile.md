@@ -208,7 +208,7 @@ Componente `Valor` concentra a formatação de dinheiro e o **modo privacidade**
   - `Card`, `BarraProgresso` (cor pela faixa da RN-062);
   - `Vazio`, `Erro`, `Skeleton`;
   - `BarraAbas`: pílula flutuante, com a aba atual em vidro e a Mony no meio;
-  - da T-045: `Folha` (bottom sheet sobre `Modal`, com véu, X e voltar do Android), `Etiqueta` ("Pendente", "Atrasada"), `CampoBusca` (pílula com lupa e X), `CampoValor` (só dígitos: "1050" vira R$ 10,50), `Valor` com `comSinal` e `Chip` desabilitado;
+  - da T-045: `Folha` (bottom sheet sobre `Modal`, com véu, X e voltar do Android; o que abre outra tela do sistema ou outro modal depois de fechar a folha, como a galeria, o PDF ou o leitor de QR, passa pelo `useDepoisDeFechar` e só abre quando ela sumiu, T-164), `Etiqueta` ("Pendente", "Atrasada"), `CampoBusca` (pílula com lupa e X), `CampoValor` (só dígitos: "1050" vira R$ 10,50), `Valor` com `comSinal` e `Chip` desabilitado;
   - da T-046: `AnelProgresso`; da T-049: `GrupoOpcoes` (escolha em chips com título e erro), `Segmentado` (abas em pílula) e `Cabecalho` (voltar, título e ação).
 
   `Toast` entra com a primeira tela que precisar dele. O ícone da categoria (`IconeCategoria`, em `src/features/categorias`) liga a chave do ícone das categorias padrão a um ícone do Lucide; a cor é a da categoria, escolhida pelo usuário.
