@@ -1573,8 +1573,18 @@ describe.runIf(ativo)('integração: Mony', () => {
       dados: {
         total: 2,
         lembretes: [
-          { titulo: 'Academia', data: '2026-10-19', hora: '19:30', jaTocou: false },
-          { titulo: 'Pagar o IPVA', data: '2026-10-20', hora: '09:00', repeticao: null },
+          {
+            titulo: 'Academia',
+            proximaVez: { data: '2026-10-19', hora: '19:30' },
+            repete: 'toda semana (seg e qua)',
+            canais: ['push', 'alarme'],
+            jaTocou: false,
+          },
+          {
+            titulo: 'Pagar o IPVA',
+            proximaVez: { data: '2026-10-20', hora: '09:00' },
+            repete: null,
+          },
         ],
       },
     });

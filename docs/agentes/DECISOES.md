@@ -1370,3 +1370,11 @@ Contexto: o cliente pediu para adicionar e remover a foto de perfil. O design n�
 - **No app**, o avatar do Perfil com o ícone da câmera abre a folha; o `Avatar` do design system recebe a foto e volta às iniciais se ela não carregar. Os avatares das listas e lembretes compartilhados continuam com as iniciais (o `GET /compartilhamentos` não traz a foto); se o cliente quiser, é uma tarefa nova.
 - **Os textos de permissão da câmera e das fotos** ("fotografar comprovantes", "anexar comprovantes") não mudaram: mudar o `Info.plist` pediria um build novo. A galeria nem pede permissão (seletor do sistema).
 Reversível: sim, as rotas novas e a `FotoDoPerfil`; o banco não mudou.
+
+## 2026-12-21 — T-163 — Mony e o lembrete que repete
+Contexto: print do cliente: depois de criar um lembrete por áudio, a Mony disse que "o lembrete motivacional das 8h está salvo para 22/12, e não para 17/12 como eu tinha dito, e com alarme ativado". O lembrete repete todo dia e, depois de cada aviso, a data passa para a próxima vez (`disparo-lembretes.ts`): no dia 21, depois das 8h, a próxima é 22/12. A `consultar_lembretes` mandava `data` e a RRULE crua, e o modelo comparou com o que tinha dito na criação. Ninguém pediu para ela conferir a lista. Decisões:
+- **Na saída da ferramenta, `proximaVez` e `repete` em palavras** (`repeticaoEmPalavras`): vale com qualquer versão do prompt, porque o painel troca o prompt e as descrições, mas não o formato da saída.
+- **A descrição diz quando usar** (só quando a pessoa pergunta pelos lembretes) e que a data anda depois de cada aviso; **o prompt do código** pede para não consultar nem comentar os outros lembretes ao criar um. Uma versão ativa no painel precisa da mesma regra numa versão nova.
+- **Os casos de avaliação de lembrete** proíbem `consultar_lembretes`, para a próxima versão do prompt no painel não voltar a fazer isso.
+- O "alarme ativado" não foi conferido: o alarme só entra quando a pessoa pede alarme ou para acordar (T-086a), e não há como ver o pedido original daqui.
+Alternativa: dar à Mony uma ferramenta para editar lembretes (ela disse que não consegue); fica para quando o cliente pedir. Reversível: sim, `consultar-lembretes.tool.ts` e `repeticao-em-palavras.ts`.
