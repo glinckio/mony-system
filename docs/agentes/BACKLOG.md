@@ -460,3 +460,5 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - dep: — · docs: 04, 07, 10, 15 · RN-078 · pedido do dono em 2026-12-18
 - [x] **T-162** Foto de perfil: adicionar (câmera ou galeria, recortada em quadrado) e remover a foto de quem está logado; ela aparece no Início, na aba Mais e no Perfil (PR #207)
   - dep: T-057 · docs: 04, 05, 06, 11 · pedido do cliente em 2026-12-21
+- [x] **T-163** Mony acusava erro falso num lembrete que repete: ao criar outro lembrete, conferia a lista sem ninguém pedir e lia a data (a próxima vez que toca) como se fosse a do pedido. A `consultar_lembretes` passa a mandar `proximaVez` e a repetição em palavras, diz quando usar, e o prompt pede para não comentar os outros lembretes (PR #208)
+  - dep: T-086a · docs: 08 · print do cliente em 2026-12-21

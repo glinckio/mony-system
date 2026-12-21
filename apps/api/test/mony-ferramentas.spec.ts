@@ -8,6 +8,7 @@ import {
   type Ferramenta,
   RegistroFerramentas,
 } from '../src/modulos/mony/ferramentas/registro';
+import { repeticaoEmPalavras } from '../src/modulos/mony/ferramentas/repeticao-em-palavras';
 import { conversaParaModelo } from '../src/modulos/mony/historico';
 import type { MensagemSalva } from '../src/modulos/mony/mony.repository';
 
@@ -199,5 +200,28 @@ describe('conversaParaModelo', () => {
       { papel: 'assistente', conteudo: 'b'.repeat(40) },
       { papel: 'usuario', conteudo: 'oi' },
     ]);
+  });
+});
+
+describe('repeticaoEmPalavras (T-163)', () => {
+  it('a repetição em palavras para o modelo, com o que a regra não diz vindo da próxima vez', () => {
+    expect(repeticaoEmPalavras(null, '2026-12-22')).toBeNull();
+    expect(repeticaoEmPalavras('FREQ=DAILY', '2026-12-22')).toBe('todo dia');
+    expect(repeticaoEmPalavras('FREQ=DAILY;INTERVAL=3', '2026-12-22')).toBe('a cada 3 dias');
+    expect(repeticaoEmPalavras('FREQ=WEEKLY;BYDAY=MO,WE,FR', '2026-12-22')).toBe(
+      'toda semana (seg, qua e sex)',
+    );
+    // Sem os dias: o da próxima vez (22/12/2026 é uma terça).
+    expect(repeticaoEmPalavras('FREQ=WEEKLY;INTERVAL=2', '2026-12-22')).toBe(
+      'a cada 2 semanas (ter)',
+    );
+    expect(repeticaoEmPalavras('FREQ=MONTHLY;BYMONTHDAY=5', '2027-01-05')).toBe(
+      'todo mês, no dia 5',
+    );
+    expect(repeticaoEmPalavras('FREQ=YEARLY;UNTIL=20301231', '2027-03-05')).toBe(
+      'todo ano, em 05/03, até 2030-12-31',
+    );
+    // O que não dá para ler vai como está.
+    expect(repeticaoEmPalavras('FREQ=HOURLY', '2026-12-22')).toBe('FREQ=HOURLY');
   });
 });

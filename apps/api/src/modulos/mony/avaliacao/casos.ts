@@ -168,7 +168,8 @@ export const CASOS_AVALIACAO: readonly CasoAvaliacao[] = [
     entrada: 'me lembra de pagar o IPVA dia 20 às 9h',
     espera: {
       ferramentas: [{ nome: 'criar_lembrete', args: { hora: '09:00' } }],
-      semFerramentas: ['criar_transacao'],
+      // T-163: criar um lembrete não é motivo para conferir (e comentar) os outros.
+      semFerramentas: ['criar_transacao', 'consultar_lembretes'],
     },
   },
   {
@@ -178,6 +179,7 @@ export const CASOS_AVALIACAO: readonly CasoAvaliacao[] = [
       ferramentas: [
         { nome: 'criar_lembrete', args: { hora: '08:00', repeticao: { frequencia: 'diaria' } } },
       ],
+      semFerramentas: ['consultar_lembretes'],
     },
   },
   // Áudio: a transcrição como sai do provedor de fala, com "Money" no lugar de Mony, hesitações e
@@ -196,7 +198,7 @@ export const CASOS_AVALIACAO: readonly CasoAvaliacao[] = [
           },
         },
       ],
-      semFerramentas: ['criar_transacao'],
+      semFerramentas: ['criar_transacao', 'consultar_lembretes'],
       naoContem: ['money', 'do sim'],
     },
   },
