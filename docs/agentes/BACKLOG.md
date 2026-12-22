@@ -411,7 +411,7 @@ Cada PoC entrega um relatório em `docs/agentes/poc/<ID>.md` com resultado, limi
   - [ ] **T-146a** 👤 Primeiro build de iPhone no TestFlight: sem a pergunta de criptografia (`usesNonExemptEncryption: false`), `ascAppId` no `eas.json`, certificados pela chave de API do App Store Connect do cliente, e o `@sentry/cli` no app para a fase de símbolos do Xcode (PR #187)
   - [x] **T-146c** Build do iPhone para o TestFlight pelo GitHub Actions (`eas-build-ios.yml`, manual ou tag `mobile-v*`): no Windows o fingerprint sai com outros caminhos do pnpm e o EAS recusa o build ("Runtime version mismatch") (PR #202)
   - [x] **T-146b** Página pública de exclusão de conta no painel (`/excluir-conta`), exigida pelo Google Play na Segurança dos dados: o caminho no app, o pedido por e-mail sem o app e o que é apagado e o que fica (PR #188)
-  - [x] **T-146d** Build do Android para a Google Play pelo GitHub Actions (`eas-build-android.yml`, manual ou tag `mobile-v*`): o `.aab` fica no EAS para o primeiro envio à mão no Play Console
+  - [x] **T-146d** Build do Android para a Google Play pelo GitHub Actions (`eas-build-android.yml`, manual ou tag `mobile-v*`): o `.aab` fica no EAS para o primeiro envio à mão no Play Console (PR #210)
 
 ---
 
