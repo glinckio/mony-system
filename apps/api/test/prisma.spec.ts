@@ -50,6 +50,7 @@ const PARES: [keyof typeof doBanco, readonly string[]][] = [
   ['StatusImportacao', compartilhados.STATUS_IMPORTACAO],
   ['StatusNovidade', compartilhados.STATUS_NOVIDADE],
   ['ProvedorWebhook', compartilhados.PROVEDORES_WEBHOOK],
+  ['LojaAssinatura', compartilhados.LOJAS_ASSINATURA],
   ['DocumentoAceite', compartilhados.DOCUMENTOS_ACEITE],
   ['FinalidadeConsentimento', compartilhados.FINALIDADES_CONSENTIMENTO],
   ['TipoControleTeste', compartilhados.TIPOS_CONTROLE_TESTE],

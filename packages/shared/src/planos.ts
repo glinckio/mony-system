@@ -5,7 +5,16 @@
 import { z } from 'zod';
 
 import { ESQUEMAS_APP } from './alertas.js';
-import { PLANOS, PLANOS_PAGOS, RECURSOS_PLANO, STATUS_ASSINATURA } from './enums.js';
+import {
+  LOJAS_ASSINATURA,
+  type LojaAssinatura,
+  PLANOS,
+  PLANOS_PAGOS,
+  RECURSOS_PLANO,
+  STATUS_ASSINATURA,
+} from './enums.js';
+
+export { LOJAS_ASSINATURA, type LojaAssinatura };
 
 /**
  * Como o limite conta (RN-120): uso por dia ou por mês no fuso do usuário (lançamento, mensagem e
@@ -60,10 +69,6 @@ export const esquemaPlanosAVenda = z.object({ planos: z.array(esquemaPlanoAVenda
  */
 export const ORIGENS_ASSINATURA = ['stripe', 'app_store', 'play_store'] as const;
 export type OrigemAssinatura = (typeof ORIGENS_ASSINATURA)[number];
-
-/** As lojas: a origem das assinaturas compradas no app (T-166). */
-export const LOJAS_ASSINATURA = ['app_store', 'play_store'] as const;
-export type LojaAssinatura = (typeof LOJAS_ASSINATURA)[number];
 
 /**
  * Os ids das assinaturas nas lojas (T-166), iguais no App Store Connect e no Play Console. No Google,

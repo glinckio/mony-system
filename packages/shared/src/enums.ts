@@ -209,8 +209,12 @@ export const STATUS_NOVIDADE = ['rascunho', 'publicada', 'arquivada'] as const;
 export type StatusNovidade = (typeof STATUS_NOVIDADE)[number];
 
 /** Origem dos webhooks registrados em `webhook_eventos` (doc 05). */
-export const PROVEDORES_WEBHOOK = ['stripe', 'open_finance'] as const;
+export const PROVEDORES_WEBHOOK = ['stripe', 'open_finance', 'revenuecat'] as const;
 export type ProvedorWebhook = (typeof PROVEDORES_WEBHOOK)[number];
+
+/** As lojas em que a assinatura é comprada no app, pela RevenueCat (T-166). */
+export const LOJAS_ASSINATURA = ['app_store', 'play_store'] as const;
+export type LojaAssinatura = (typeof LOJAS_ASSINATURA)[number];
 
 // LGPD e controle do teste (tabelas propostas no doc 06)
 

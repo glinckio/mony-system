@@ -29,6 +29,7 @@ describe('variáveis de ambiente', () => {
       TRANSCRICAO_MODELO: 'nova-3',
       NFCE_PROVEDOR: 'fake',
       COBRANCA_PROVEDOR: 'fake',
+      LOJA_PROVEDOR: 'fake',
       API_URL_PUBLICA: 'http://localhost:3000',
       APP_VERSAO_MINIMA_IOS: '0.0.0',
       APP_VERSAO_MINIMA_ANDROID: '0.0.0',
@@ -57,6 +58,20 @@ describe('variáveis de ambiente', () => {
         STRIPE_SEGREDO_WEBHOOK: 'whsec_x',
       }).COBRANCA_PROVEDOR,
     ).toBe('stripe');
+  });
+
+  it('T-166 a RevenueCat exige a chave da API e o segredo do webhook', () => {
+    expect(() => validarAmbiente({ ...banco, LOJA_PROVEDOR: 'revenuecat' })).toThrow(
+      /REVENUECAT_CHAVE_API[\s\S]*REVENUECAT_SEGREDO_WEBHOOK/,
+    );
+    expect(
+      validarAmbiente({
+        ...banco,
+        LOJA_PROVEDOR: 'revenuecat',
+        REVENUECAT_CHAVE_API: 'sk_teste',
+        REVENUECAT_SEGREDO_WEBHOOK: 'um-segredo-bem-comprido',
+      }).LOJA_PROVEDOR,
+    ).toBe('revenuecat');
   });
 
   it('T-142a os e-mails dos alertas técnicos vêm separados por vírgula e precisam ser e-mails', () => {
