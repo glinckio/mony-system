@@ -6,6 +6,7 @@ Regra geral (do PDF): cada integração fica num módulo isolado em `apps/api/sr
 |---|---|---|---|
 | Open Finance | `OpenFinanceProvider` | Pluggy, Belvo ou Klavi (cotar) | Sandbox do agregador |
 | Pagamentos | `BillingProvider` | Stripe | Stripe test mode |
+| Assinaturas nas lojas (T-166) | `LojaProvider` | RevenueCat (App Store e Google Play) | Sandbox das lojas (`LOJA_PROVEDOR=fake` nos testes) |
 | Agenda | `CalendarProvider` | Google Calendar API, Microsoft Graph; no aparelho EventKit/CalendarContract via `expo-calendar` | Contas de teste |
 | Apps de compra | módulo nativo `mony-app-usage` | Screen Time (iOS), UsageStatsManager (Android) | Aparelhos reais |
 | NFC-e | `NfceProvider` | API de terceiros que padronize as Sefaz (avaliar) ou leitor próprio por UF | Cupons reais de teste |
@@ -83,6 +84,22 @@ sequenceDiagram
   - Configura o portal: trocar entre mensal e anual com proporcional, cartão, notas e cancelar no fim do período.
   - Com `--webhook`, cria o endpoint com os eventos tratados e mostra o segredo uma vez.
   - **Na conta:** em Configurações → Cobrança → Assinaturas, deixar "cancelar a assinatura" quando as tentativas acabarem (RN-131).
+
+## Lojas (RevenueCat, T-166)
+
+As duas lojas exigem a compra delas para vender a assinatura dentro do app: a Apple, mesmo com as regras do Brasil de junho de 2026, só aceita a Stripe ao lado da compra da Apple, com permissão e relatório mensal; o Google só pelo piloto de faturamento por escolha do usuário, também ao lado do dele. Por decisão do dono (2026-12-22), o app vende só pela loja do aparelho, com a RevenueCat juntando as duas, e a Stripe sai do app (ver DECISOES).
+
+- **Produtos:** uma assinatura mensal e uma anual em cada loja, com os ids `monitorizze_mensal` e `monitorizze_anual` (`PRODUTOS_LOJA` em `@mony/shared/planos`). No Google, o plano base vem junto (`monitorizze_anual:anual`); vale o que vem antes dos `:`. Na RevenueCat, os quatro produtos na oferta atual (`current`), com um pacote mensal e um anual. O preço é o da loja: o painel do Mony (RN-129) continua mudando só o da Stripe.
+- **No app** (`src/lib/loja.ts`, `react-native-purchases` 11.1.1; a 12 exige React Native 0.88): o id do usuário do Mony é o id na RevenueCat (`Purchases.configure` com `appUserID` na entrada, `logIn` ao trocar de conta, `logOut` ao sair). A tela de planos mostra os preços da oferta atual, abre a janela de compra da loja e, comprado, chama `POST /assinatura/sincronizar` a cada 1,5 s, até 30 s, até o plano pago aparecer (RN-128). [Restaurar compras] traz a assinatura feita com a mesma conta da loja (exigido pela Apple). [Gerenciar assinatura] abre as assinaturas da conta (iPhone: `showManageSubscriptions`; Android: o `managementURL` ou a página de assinaturas do Google Play). As chaves públicas vêm de `EXPO_PUBLIC_REVENUECAT_CHAVE_IOS` (`appl_…`) e `EXPO_PUBLIC_REVENUECAT_CHAVE_ANDROID` (`goog_…`); sem a da plataforma, a tela diz que a assinatura não está disponível.
+- **No servidor** (`integracoes/lojas`, `AssinaturasLojaService`): lê `GET https://api.revenuecat.com/v1/subscribers/{id}` com a chave secreta (`REVENUECAT_CHAVE_API`, `sk_…`) e grava em `assinaturas` (`loja`, `loja_produto_id`, `loja_assinatura_id` = produto + data da primeira compra). Só valem os produtos do Mony comprados na App Store ou no Google Play; compras de teste (sandbox), como as do revisor da Apple, também valem. Como na Stripe, o servidor não confia no evento: lê a situação atual.
+  - **Situação:** reembolsada, acabou; dentro do período, ativa (ou inadimplente, se a renovação falhou e a loja ainda tenta); fora do período mas na carência da loja, inadimplente; senão, encerrada. Entre várias assinaturas, vale a que ainda está valendo e vai mais longe.
+  - **Encerrada:** volta ao gratuito só se for a assinatura da loja que está gravada (o fim de uma antiga, ou de uma compra na loja de quem paga pela Stripe, não derruba nada). A renovação desligada na loja aparece como cancelamento agendado.
+  - **Avisos** (tipo `assinatura`, doc 09): o fim ("Sua assinatura terminou") e, no evento `BILLING_ISSUE`, a cobrança recusada com onde trocar a forma de pagamento (nos Ajustes do iPhone ou no Google Play).
+- **Webhook:** `POST /v1/webhooks/revenuecat`, com o segredo no `Authorization` (`REVENUECAT_SEGREDO_WEBHOOK`, com ou sem `Bearer `, comparado em tempo constante). O evento é gravado uma vez só em `webhook_eventos` (provedor `revenuecat`) com as pessoas do Mony que ele cita (`app_user_id`, `original_app_user_id`, `aliases` e as transferências) e vai para a fila `webhooks`; evento sem ninguém do Mony (o teste do painel, um id anônimo) não é gravado.
+- **Exclusão da conta (RN-161):** a assinatura da loja só a pessoa cancela. A folha de excluir a conta avisa quem assinou pela loja; o servidor não agenda nem faz cancelamento, e depois da exclusão os eventos da loja não mudam mais nada.
+- **Stripe:** fica no servidor para quem assinou antes (o portal continua no [Gerenciar assinatura] de quem tem `origem` `stripe`) e para uma venda pela web, no futuro. O Pix (T-105) saiu do app junto.
+- **Build:** o SDK é nativo; o app precisa de um build novo (a impressão digital muda, então as atualizações pelo EAS Update depois desta tarefa não chegam ao build 16).
+- **Configuração (T-166c, 👤):** conta na RevenueCat com o app do iPhone (chave de compra no app da App Store Connect) e o do Android (conta de serviço do Google Play); contrato de apps pagos assinado no App Store Connect, com dados bancários e fiscais; as assinaturas nas duas lojas com os ids acima e os preços; a oferta atual na RevenueCat; as chaves públicas nas variáveis do GitHub `REVENUECAT_CHAVE_IOS` e `REVENUECAT_CHAVE_ANDROID`; no servidor, `LOJA_PROVEDOR=revenuecat`, `REVENUECAT_CHAVE_API` e `REVENUECAT_SEGREDO_WEBHOOK` no parâmetro `/mony/staging/app`; o webhook na RevenueCat apontando para `<API>/v1/webhooks/revenuecat` com o mesmo segredo no "Authorization header value"; e a inscrição no Programa de Pequenas Empresas da Apple (comissão de 10% + 5%).
 
 ## Login social
 

@@ -106,7 +106,7 @@ Base do PDF, com os complementos marcados **(proposta)**.
 | Autenticação | `POST /auth/cadastro` · `POST /auth/login` · `POST /auth/social` · `POST /auth/social/vincular` **(proposta)** · `POST /auth/renovar` · `POST /auth/sair` · `POST /auth/sair-todos` **(proposta)** · `POST /auth/senha/codigo` · `POST /auth/senha/conferir` **(proposta)** · `POST /auth/senha/redefinir` |
 | Usuário | `GET /me` · `PATCH /me` · `POST /me/dispositivos` · `POST /me/token-segundo-plano` (T-088b) · `GET /me/onboarding` · `PATCH /me/onboarding` **(proposta)** · `POST /me/exportar` e `GET /me/exportar` (T-140a) · `GET /me/exclusao` · `POST /me/exclusao/codigo` · `POST /me/exclusao` com `{ senha }` ou `{ codigo }` · `DELETE /me/exclusao` (desistir; T-140b) · `POST /me/telefone/codigo` e `POST /me/telefone/verificar` (T-122a) · `GET /consentimentos` · `DELETE /consentimentos/:finalidade` (T-140d) |
 | App | `GET /config-app` **(proposta)**: versão mínima, flags, sugestões do chat |
-| Planos e assinatura | `GET /planos` · `GET /assinatura` · `GET /assinatura/uso` · `POST /assinatura/checkout` · `POST /assinatura/portal` · `POST /webhooks/stripe` |
+| Planos e assinatura | `GET /planos` · `GET /assinatura` · `GET /assinatura/uso` · `POST /assinatura/checkout` · `POST /assinatura/portal` · `POST /assinatura/sincronizar` · `POST /webhooks/stripe` · `POST /webhooks/revenuecat` |
 | Categorias | `GET /categorias` · `POST /categorias` · `PATCH /categorias/:id` · `DELETE /categorias/:id?mover_para=` |
 | Contas | `GET /contas` · `POST /contas` · `PATCH /contas/:id` · `DELETE /contas/:id` **(proposta; tabela existe no PDF, rotas não)** |
 | Transações | `GET /transacoes` · `GET /transacoes/totais` · `POST /transacoes` · `PATCH /transacoes/:id` · `DELETE /transacoes/:id` · `POST /transacoes/lote` · `POST /transacoes/:id/unir` **(proposta, conflito Open Finance)** |
@@ -594,6 +594,8 @@ Implementado na T-102 (RN-128, RN-131), em `modulos/assinaturas`; a Stripe está
 - **`POST /assinatura/portal`:** `{ url }` do portal; `ASSINATURA_SEM_CLIENTE` (409) para quem nunca passou pelo checkout.
 - **`GET /assinatura/retorno?resultado=…&esquema=…`** (pública): 302 para `mony://planos?checkout=sucesso|cancelado|portal`. O `esquema` (T-085m) vem do app no checkout e no portal (`mony`, `mony-dev` ou `mony-preview`; outro valor vira `mony`): o build de desenvolvimento volta no `mony-dev://`.
 - **`POST /webhooks/stripe`** (pública): ver "Webhooks". O processamento, no worker, muda `assinaturas` na hora (RN-128) e manda os avisos do tipo `assinatura`.
+- **`POST /assinatura/sincronizar`** (T-166): lê na RevenueCat as assinaturas da pessoa nas lojas, grava o plano e devolve o mesmo corpo do `GET /assinatura`. O app chama depois da compra e do [Restaurar compras] (RN-128). `SERVICO_INDISPONIVEL` (503) com a RevenueCat fora ou sem `LOJA_PROVEDOR=revenuecat` em produção. `GET /assinatura` traz `origem` (`stripe`, `app_store`, `play_store`; `null` sem plano pago), e `gerenciavel` vale também para a loja.
+- **`POST /webhooks/revenuecat`** (pública, T-166): o segredo no `Authorization`; sem ele, `WEBHOOK_ASSINATURA_INVALIDA` (400). Ver doc 10, "Lojas".
 
 ## Guardas e decoradores
 
