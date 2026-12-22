@@ -2,6 +2,7 @@ import { ErroApi, renovarAutenticacao, sairAutenticacao } from '@mony/api-client
 import type { Sessao } from '@mony/shared/autenticacao';
 import * as Sentry from '@sentry/react-native';
 
+import { entrarNaLoja, sairDaLoja } from '@/lib/loja';
 import { usoDeApps } from '@/lib/uso-de-apps';
 import { useSessao } from '@/stores/sessao';
 
@@ -13,6 +14,10 @@ export async function comecarSessao(sessao: Sessao): Promise<void> {
   await cofre.gravarRenovacao(sessao.tokens.renovacao);
   const { id, nome, onboardingConcluido } = sessao.usuario;
   useSessao.getState().iniciar({ id, nome, onboardingConcluido }, sessao.tokens.acesso);
+  // T-166: a loja sabe quem é a pessoa logo na entrada, para as renovações chegarem à conta certa.
+  void entrarNaLoja(id).catch((erro: unknown) => {
+    Sentry.captureException(erro);
+  });
 }
 
 /**
@@ -24,6 +29,7 @@ export async function encerrarSessaoLocal(): Promise<void> {
   await cofre.apagarRenovacao();
   await cofre.apagarSegundoPlano().catch(() => undefined);
   await usoDeApps?.desligar().catch(() => undefined);
+  await sairDaLoja();
   useSessao.getState().encerrar();
 }
 

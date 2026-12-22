@@ -6,7 +6,8 @@ import pacote from './package.json';
  * Configuração do app por ambiente. O perfil do `eas.json` define `APP_ENV`; localmente o padrão é
  * `development`. Valores públicos podem ser trocados por variável (`.env` local ou variáveis do
  * EAS): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_APP_STORE_ID`,
- * `EXPO_PUBLIC_GOOGLE_ID_CLIENTE_WEB`, `EXPO_PUBLIC_URL_SITE`.
+ * `EXPO_PUBLIC_GOOGLE_ID_CLIENTE_WEB`, `EXPO_PUBLIC_URL_SITE`, `EXPO_PUBLIC_REVENUECAT_CHAVE_IOS` e
+ * `EXPO_PUBLIC_REVENUECAT_CHAVE_ANDROID`.
  *
  * Este arquivo só importa pacotes: o Expo compila o app.config.ts, mas não os arquivos locais que
  * ele importaria.
@@ -42,6 +43,13 @@ export interface ConfigPublica {
    * botão do Google some no iPhone (e o plugin fica sem o esquema de URL).
    */
   googleIdClienteIos: string | undefined;
+  /**
+   * Compra do plano pela loja (T-166): as chaves públicas da RevenueCat (`appl_…` no iPhone e
+   * `goog_…` no Android). Sem a da plataforma, a tela de planos diz que a assinatura não está
+   * disponível.
+   */
+  revenuecatChaveIos: string | undefined;
+  revenuecatChaveAndroid: string | undefined;
 }
 
 /**
@@ -142,6 +150,8 @@ export function criarConfigApp(base: ConfigContext['config'], variaveis: Variave
     urlLoja: urlsDaLoja(dados.identificador, texto(variaveis.EXPO_PUBLIC_APP_STORE_ID)),
     googleIdClienteWeb: texto(variaveis.EXPO_PUBLIC_GOOGLE_ID_CLIENTE_WEB),
     googleIdClienteIos: texto(variaveis.EXPO_PUBLIC_GOOGLE_ID_CLIENTE_IOS),
+    revenuecatChaveIos: texto(variaveis.EXPO_PUBLIC_REVENUECAT_CHAVE_IOS),
+    revenuecatChaveAndroid: texto(variaveis.EXPO_PUBLIC_REVENUECAT_CHAVE_ANDROID),
   };
   if (idProjeto) extra.eas = { projectId: idProjeto };
 

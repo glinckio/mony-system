@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { useAssinar, usePortal } from '@/features/planos/hooks/use-cobranca';
+import { LOJA_DO_APARELHO, useGerenciar } from '@/features/planos/hooks/use-cobranca';
 import { usePlano } from '@/features/planos/hooks/use-plano';
 import { useDataCurta } from '@/lib/datas-texto';
 import { useFusoDoUsuario } from '@/lib/fuso';
@@ -43,20 +43,22 @@ function ItemLimite({ limite }: { limite: LimiteUso }) {
 }
 
 /**
- * O plano pago (T-103): o valor, a próxima cobrança ou o fim, o aviso de cobrança recusada
- * (RN-131) e o [Gerenciar assinatura], que abre o portal da Stripe. O anual pago com Pix (T-105)
- * mostra até quando vale e o [Pagar mais 12 meses com Pix], sem portal (não há assinatura).
+ * O plano pago (T-103): o valor (na Stripe) ou a loja em que foi assinado (T-166), a próxima
+ * cobrança ou o fim, o aviso de cobrança recusada (RN-131) e o [Gerenciar assinatura]: as
+ * assinaturas da conta da loja, ou o portal da Stripe de quem assinou antes da T-166. Assinado na
+ * outra loja, diz onde gerenciar. O anual pago com Pix (T-105) mostra até quando vale.
  */
 function AssinaturaPaga({ situacao }: { situacao: SituacaoAssinaturaPaga }) {
   const { t } = useTranslation();
   const fuso = useFusoDoUsuario();
   const dataCurta = useDataCurta();
-  const portal = usePortal();
-  const pix = useAssinar();
+  const gerenciar = useGerenciar(situacao.origem);
   const data = situacao.proximaCobranca
     ? dataCurta(dataNoFuso(new Date(situacao.proximaCobranca), fuso))
     : null;
   const pagoAte = situacao.pagoAte ? dataCurta(dataNoFuso(new Date(situacao.pagoAte), fuso)) : null;
+  const naLoja = situacao.origem === 'app_store' || situacao.origem === 'play_store';
+  const outraLoja = naLoja && situacao.origem !== LOJA_DO_APARELHO;
   return (
     <View className="gap-3">
       {situacao.valorCentavos !== null ? (
@@ -64,6 +66,11 @@ function AssinaturaPaga({ situacao }: { situacao: SituacaoAssinaturaPaga }) {
           {t(situacao.plano === 'anual' ? 'planos.valorAnual' : 'planos.valorMensal', {
             valor: formatarCentavos(situacao.valorCentavos),
           })}
+        </Texto>
+      ) : null}
+      {naLoja ? (
+        <Texto>
+          {t(situacao.origem === 'app_store' ? 'planos.pelaAppStore' : 'planos.pelaPlayStore')}
         </Texto>
       ) : null}
       {data ? (
@@ -74,56 +81,38 @@ function AssinaturaPaga({ situacao }: { situacao: SituacaoAssinaturaPaga }) {
         </Texto>
       ) : null}
       {pagoAte ? (
-        <View className="gap-3">
-          <Texto variante="corpo-sm" cor="suave">
-            {t('planos.pagoComPix', { data: pagoAte })}
-          </Texto>
-          <View className="gap-1.5">
-            <Botao
-              titulo={t('planos.renovarPix')}
-              variante="secundaria"
-              larguraTotal
-              carregando={pix.etapa === 'abrindo' || pix.etapa === 'confirmando'}
-              aoPressionar={() => {
-                pix.assinar('anual', 'pix');
-              }}
-            />
-            <Texto variante="legenda" cor="suave" className="text-center">
-              {t('planos.renovarPixAjuda')}
-            </Texto>
-          </View>
-          {pix.etapa === 'demorando' ? (
-            <Texto variante="corpo-sm" accessibilityLiveRegion="polite">
-              {t('planos.venda.demorando')}
-            </Texto>
-          ) : null}
-          {pix.erro ? (
-            <Texto variante="corpo-sm" cor="perigo" accessibilityLiveRegion="polite">
-              {t('planos.venda.erroCheckout')}
-            </Texto>
-          ) : null}
-        </View>
+        <Texto variante="corpo-sm" cor="suave">
+          {t('planos.pagoComPix', { data: pagoAte })}
+        </Texto>
       ) : null}
       {situacao.status === 'inadimplente' ? (
         <Texto variante="corpo-sm" cor="atencao" accessibilityLiveRegion="polite">
           {t('planos.inadimplente')}
         </Texto>
       ) : null}
-      {situacao.gerenciavel && pagoAte === null ? (
+      {outraLoja ? (
+        <Texto variante="corpo-sm" cor="suave">
+          {t(
+            situacao.origem === 'play_store'
+              ? 'planos.outraLojaPlayStore'
+              : 'planos.outraLojaAppStore',
+          )}
+        </Texto>
+      ) : situacao.gerenciavel && pagoAte === null ? (
         <View className="gap-1.5">
           <Botao
             titulo={t('planos.gerenciar')}
             variante="secundaria"
             larguraTotal
-            carregando={portal.abrindo}
-            aoPressionar={portal.abrir}
+            carregando={gerenciar.abrindo}
+            aoPressionar={gerenciar.abrir}
           />
           <Texto variante="legenda" cor="suave" className="text-center">
-            {t('planos.gerenciarAjuda')}
+            {t(naLoja ? 'planos.gerenciarAjudaLoja' : 'planos.gerenciarAjuda')}
           </Texto>
         </View>
       ) : null}
-      {portal.erro ? (
+      {gerenciar.erro ? (
         <Texto variante="corpo-sm" cor="perigo" accessibilityLiveRegion="polite">
           {t('planos.erroPortal')}
         </Texto>
@@ -194,7 +183,7 @@ function ConteudoPlano({ plano }: { plano: UsoPlano }) {
 /**
  * Seu plano (`/mais/plano`, T-100): o plano que vale agora e, no gratuito, quanto já foi usado de
  * cada limite e quando volta (RN-120, RN-123). Sem plano pago, o [Ver planos] abre a tela de planos
- * (T-103); com ele, o valor, a próxima cobrança e o portal da Stripe.
+ * (T-103); com ele, a próxima cobrança e onde gerenciar (a loja, T-166).
  */
 export default function TelaPlano() {
   const { t } = useTranslation();

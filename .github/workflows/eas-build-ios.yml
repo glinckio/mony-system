@@ -39,6 +39,10 @@ jobs:
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
       EXPO_OWNER: ${{ vars.EXPO_OWNER }}
       EXPO_PUBLIC_API_URL: ${{ vars.STAGING_URL_API }}
+      # T-166: as chaves públicas da RevenueCat (variáveis do GitHub, não segredos); sem elas, o app
+      # diz que a assinatura não está disponível.
+      EXPO_PUBLIC_REVENUECAT_CHAVE_IOS: ${{ vars.REVENUECAT_CHAVE_IOS }}
+      EXPO_PUBLIC_REVENUECAT_CHAVE_ANDROID: ${{ vars.REVENUECAT_CHAVE_ANDROID }}
     steps:
       - name: Baixar o código
         uses: actions/checkout@v7

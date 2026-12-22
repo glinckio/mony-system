@@ -263,3 +263,20 @@ jest.mock('expo-calendar', () => {
     __aparelho: mockAparelho,
   };
 });
+
+// A compra pela loja (T-166): o SDK da RevenueCat é nativo. Nos testes, nada é vendido; a tela de
+// planos testa com `@/lib/loja` falso.
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    logIn: jest.fn(() => Promise.resolve({ customerInfo: {}, created: false })),
+    logOut: jest.fn(() => Promise.resolve({})),
+    getOfferings: jest.fn(() => Promise.resolve({ all: {}, current: null })),
+    purchasePackage: jest.fn(() => Promise.resolve({})),
+    restorePurchases: jest.fn(() => Promise.resolve({})),
+    getCustomerInfo: jest.fn(() => Promise.resolve({ managementURL: null })),
+    showManageSubscriptions: jest.fn(() => Promise.resolve()),
+  },
+  PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: '1', PAYMENT_PENDING_ERROR: '20' },
+}));

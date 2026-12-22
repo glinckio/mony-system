@@ -47,6 +47,9 @@ export const textosMais = {
     explicacao:
       'Em 7 dias, apagamos seus lançamentos, cartões, metas, listas, conversas com a Mony, fotos e áudios, e sua assinatura é cancelada. Até lá, você pode entrar de novo e desistir.',
     antes: 'Quer guardar uma cópia? Use Exportar meus dados antes.',
+    /** T-166: a assinatura da loja só a pessoa cancela, na loja. */
+    assinaturaLoja:
+      'Sua assinatura foi feita pela loja e só para de cobrar quando você cancelar nas assinaturas da sua conta da loja. Cancele lá antes de excluir.',
     senha: 'Sua senha',
     codigo: 'Código de 6 dígitos',
     codigoEnviado: 'Enviamos o código para o seu e-mail.',

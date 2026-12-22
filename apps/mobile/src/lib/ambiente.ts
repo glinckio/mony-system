@@ -21,8 +21,17 @@ export function lerConfigPublica(extra: unknown): ConfigPublica {
   if (typeof extra !== 'object' || extra === null) {
     throw new Error('Configuração do app ausente: confira o app.config.ts.');
   }
-  const { ambiente, urlApi, urlSite, sentryDsn, urlLoja, googleIdClienteWeb, googleIdClienteIos } =
-    extra as Record<string, unknown>;
+  const {
+    ambiente,
+    urlApi,
+    urlSite,
+    sentryDsn,
+    urlLoja,
+    googleIdClienteWeb,
+    googleIdClienteIos,
+    revenuecatChaveIos,
+    revenuecatChaveAndroid,
+  } = extra as Record<string, unknown>;
   if (!ehAmbiente(ambiente)) {
     throw new Error(`Ambiente do app inválido: ${String(ambiente)}.`);
   }
@@ -45,5 +54,7 @@ export function lerConfigPublica(extra: unknown): ConfigPublica {
     urlLoja: { ios: lojas.ios, android: lojas.android },
     googleIdClienteWeb: textoOuNada(googleIdClienteWeb),
     googleIdClienteIos: textoOuNada(googleIdClienteIos),
+    revenuecatChaveIos: textoOuNada(revenuecatChaveIos),
+    revenuecatChaveAndroid: textoOuNada(revenuecatChaveAndroid),
   };
 }

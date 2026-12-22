@@ -90,11 +90,18 @@ const URL_FOTO = `https://arquivos.teste/usuarios/u1/perfil/${ID_FOTO}.jpg?leitu
 const EXCLUSAO_EM = '2026-10-23T15:00:00.000Z';
 
 function api(
-  opcoes: { temSenha?: boolean; agendadaPara?: string | null; fotoUrl?: string | null } = {},
+  opcoes: {
+    temSenha?: boolean;
+    agendadaPara?: string | null;
+    fotoUrl?: string | null;
+    /** T-166: onde a assinatura paga foi comprada. */
+    origem?: 'stripe' | 'app_store' | 'play_store' | null;
+  } = {},
 ) {
   const pedidos: Pedido[] = [];
   let perfil = { ...PERFIL, temSenha: opcoes.temSenha ?? true, fotoUrl: opcoes.fotoUrl ?? null };
   let agendadaPara = opcoes.agendadaPara ?? null;
+  const origem = opcoes.origem ?? null;
   let consultasExportacao = 0;
   let consentimentos: {
     finalidade: string;
@@ -129,6 +136,21 @@ function api(
       >,
     };
     pedidos.push(pedido);
+    if (pedido.rota === '/v1/assinatura' && pedido.metodo === 'GET') {
+      const paga = origem !== null;
+      const situacao = {
+        plano: paga ? 'mensal' : 'teste',
+        status: paga ? 'ativa' : null,
+        valorCentavos: null,
+        proximaCobranca: paga ? '2026-11-16T15:00:00.000Z' : null,
+        cancelamentoAgendado: false,
+        testeFim: null,
+        gerenciavel: paga,
+        pagoAte: null,
+        origem,
+      };
+      return Promise.resolve(new Response(JSON.stringify(situacao), { status: 200 }));
+    }
     if (pedido.rota === '/v1/me/foto' && pedido.metodo === 'POST') {
       const envio = {
         id: ID_FOTO,
@@ -378,6 +400,35 @@ describe('aba Mais e Perfil (T-057)', () => {
       await waitFor(() => {
         expect(useSessao.getState().usuario).toBeNull();
       }, ESPERA);
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-166 com assinatura feita na loja, a exclusão avisa que só a loja cancela a cobrança',
+    async () => {
+      api({ origem: 'app_store' });
+      renderRouter(ROTAS, { initialUrl: '/mais/perfil' });
+      fireEvent.press(await screen.findByRole('button', { name: 'Excluir conta' }, ESPERA));
+      expect(
+        await screen.findByText(
+          'Sua assinatura foi feita pela loja e só para de cobrar quando você cancelar nas assinaturas da sua conta da loja. Cancele lá antes de excluir.',
+          {},
+          ESPERA,
+        ),
+      ).toBeOnTheScreen();
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-166 sem assinatura da loja, a exclusão não fala da loja',
+    async () => {
+      api({ origem: 'stripe' });
+      renderRouter(ROTAS, { initialUrl: '/mais/perfil' });
+      fireEvent.press(await screen.findByRole('button', { name: 'Excluir conta' }, ESPERA));
+      expect(await screen.findByLabelText('Sua senha', {}, ESPERA)).toBeOnTheScreen();
+      expect(screen.queryByText(/Sua assinatura foi feita pela loja/)).toBeNull();
     },
     TEMPO_LIMITE_MS,
   );
