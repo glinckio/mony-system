@@ -37,9 +37,11 @@ import {
   type TextoDoAviso,
 } from './dominio/assinatura';
 
-/** O job da fila `webhooks`: o id da linha de `webhook_eventos`. */
+/** O job da fila `webhooks`: o id da linha de `webhook_eventos`; sem `provedor`, da Stripe. */
 export interface JobWebhook {
   webhookEventoId: string;
+  /** T-166: os eventos da RevenueCat vão para o `AssinaturasLojaService`. */
+  provedor?: 'revenuecat';
 }
 
 /**
@@ -86,8 +88,9 @@ export class AssinaturasService {
       proximaCobranca: paga ? (assinatura.proximaCobranca?.toISOString() ?? null) : null,
       cancelamentoAgendado: paga && assinatura.cancelamentoAgendado,
       testeFim: plano === 'teste' ? (assinatura.testeFim?.toISOString() ?? null) : null,
-      gerenciavel: assinatura.stripeCustomerId !== null,
+      gerenciavel: assinatura.stripeCustomerId !== null || assinatura.loja !== null,
       pagoAte: paga ? (assinatura.pagoAte?.toISOString() ?? null) : null,
+      origem: paga ? (assinatura.loja ?? 'stripe') : null,
     };
   }
 

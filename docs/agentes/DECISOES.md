@@ -1393,3 +1393,13 @@ Contexto: só havia o workflow do iPhone. Decisão: `eas-build-android.yml`, igu
 
 ## 2026-12-22 — T-146e — Página de suporte
 Contexto: a App Store pede uma URL de suporte, e o dono escolheu o e-mail suporte@monitorizze.com.br. Decisão: página `/suporte` no painel, no molde de `/excluir-conta`, com o e-mail, as dúvidas comuns (senha, plano, exportar dados, excluir conta) e a empresa; sem prazo de resposta, que o cliente não definiu. Os e-mails das páginas públicas viram links `mailto:`. Alternativa: um site à parte ou só o e-mail. Reversível: sim, `src/legal/suporte.ts`.
+
+## 2026-12-22 — T-166 — Compra do plano pela loja, sem Stripe no app
+Contexto: a App Store e o Google Play exigem a compra deles para vender assinatura dentro do app (a Apple, no Brasil, aceita a Stripe só ao lado da compra da Apple; o Google, só pelo piloto de faturamento por escolha do usuário, também ao lado do dele). Decisão do dono: vender só pela loja do aparelho, com a RevenueCat juntando as duas (grátis até US$ 2.500 de receita acompanhada por mês, depois 1%), e tirar a Stripe e o Pix do app; a Stripe fica no servidor para quem já assinou e para uma venda pela web no futuro. Alternativa: lojas e Stripe lado a lado (mais trabalho, relatório mensal à Apple, pouca diferença de comissão). Reversível: sim, `src/lib/loja.ts` e `AssinaturasLojaService`.
+- O servidor não confia no evento da RevenueCat: lê `GET /v1/subscribers/{id}` e grava a situação atual (como a Stripe na T-102). Compras de teste (sandbox) valem, para o revisor da Apple conseguir assinar.
+- `loja_assinatura_id` é o produto mais a data da primeira compra (a API v1 não manda o id da transação original): o fim de uma assinatura antiga não derruba a nova, nem um plano pago fora da loja.
+- A compra na loja tira o `stripe_subscription_id` e o `pago_ate` da linha: o fim de uma assinatura antiga da Stripe não derruba a da loja. Quem já paga pela Stripe e compra na loja fica com as duas cobranças; o app não oferece a compra a quem já tem plano pago, então só acontece por fora.
+- `react-native-purchases` fica na 11.1.1: a 12 exige React Native 0.88, e o app está no 0.86.
+- O preço é o da loja: o painel (RN-129) segue mudando só o preço da Stripe. Mudar o preço da loja é no App Store Connect e no Play Console.
+- A exclusão da conta (RN-161) não cancela a assinatura da loja (o servidor não pode); a folha avisa quem assinou pela loja para cancelar lá.
+

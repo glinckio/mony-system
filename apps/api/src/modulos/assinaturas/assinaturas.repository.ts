@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Plano, PlanoPago, StatusAssinatura } from '@mony/shared/enums';
+import type { LojaAssinatura } from '@mony/shared/planos';
 
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { EventoGravado } from '../../integracoes/cobranca/cobranca.provider';
@@ -8,6 +9,7 @@ import type {
   DadosDoEncerramento,
   DadosDoPagamentoPix,
 } from './dominio/assinatura';
+import type { DadosDaAssinaturaNaLoja } from './dominio/assinatura-loja';
 
 /** A assinatura de uma pessoa, para a tela e para o checkout. */
 export interface AssinaturaDoUsuario {
@@ -19,9 +21,32 @@ export interface AssinaturaDoUsuario {
   proximaCobranca: Date | null;
   cancelamentoAgendado: boolean;
   pagoAte: Date | null;
+  /** T-166: a loja em que foi comprada; `null` na Stripe. */
+  loja: LojaAssinatura | null;
   valorCentavos: number | null;
   email: string;
   nome: string;
+}
+
+/** A assinatura de uma pessoa, para o que a loja avisa (T-166). */
+export interface AssinaturaParaLoja {
+  usuarioId: string;
+  plano: Plano;
+  status: StatusAssinatura;
+  loja: LojaAssinatura | null;
+  lojaAssinaturaId: string | null;
+  fuso: string;
+  /** A conta foi excluída (RN-161): a linha fica, mas não recebe mais avisos. */
+  contaExcluida: boolean;
+}
+
+/** O evento da RevenueCat gravado (T-166): o que mudou é lido na hora, na RevenueCat. */
+export interface EventoDaLoja {
+  id: string;
+  /** O `type` da RevenueCat (`INITIAL_PURCHASE`, `BILLING_ISSUE`…). */
+  tipo: string;
+  /** As pessoas do Mony a quem o evento se refere (o id e os apelidos na RevenueCat). */
+  usuarios: string[];
 }
 
 /** A assinatura de um cliente da Stripe, para o webhook. */
@@ -89,6 +114,7 @@ export class AssinaturasRepository {
         proximaCobranca: true,
         cancelamentoAgendado: true,
         pagoAte: true,
+        loja: true,
         planoPreco: { select: { valor: true } },
         usuario: { select: { email: true, nome: true } },
       },
@@ -138,6 +164,34 @@ export class AssinaturasRepository {
     return { ...resto, fuso: usuario.fusoHorario, contaExcluida: usuario.status === 'excluido' };
   }
 
+  /** T-166: a assinatura da pessoa, para aplicar o que a loja diz. */
+  async paraLoja(usuarioId: string): Promise<AssinaturaParaLoja | null> {
+    const linha = await this.prisma.cliente.assinatura.findUnique({
+      where: { usuarioId },
+      select: {
+        usuarioId: true,
+        plano: true,
+        status: true,
+        loja: true,
+        lojaAssinaturaId: true,
+        usuario: { select: { fusoHorario: true, status: true } },
+      },
+    });
+    if (!linha) return null;
+    const { usuario, ...resto } = linha;
+    return { ...resto, fuso: usuario.fusoHorario, contaExcluida: usuario.status === 'excluido' };
+  }
+
+  /** T-166: dos ids que a RevenueCat mandou, os de quem tem assinatura no Mony. */
+  async comAssinatura(usuarioIds: string[]): Promise<string[]> {
+    if (usuarioIds.length === 0) return [];
+    const linhas = await this.prisma.cliente.assinatura.findMany({
+      where: { usuarioId: { in: usuarioIds } },
+      select: { usuarioId: true },
+    });
+    return linhas.map((linha) => linha.usuarioId);
+  }
+
   async marcarCancelamentoAgendado(
     usuarioId: string,
     cancelamentoAgendado: boolean,
@@ -150,7 +204,8 @@ export class AssinaturasRepository {
 
   async atualizar(
     usuarioId: string,
-    dados: DadosDaAssinaturaPaga | DadosDoEncerramento | DadosDoPagamentoPix,
+    dados:
+      DadosDaAssinaturaPaga | DadosDoEncerramento | DadosDoPagamentoPix | DadosDaAssinaturaNaLoja,
   ): Promise<void> {
     await this.prisma.cliente.assinatura.update({ where: { usuarioId }, data: dados });
   }
@@ -201,9 +256,44 @@ export class AssinaturasRepository {
     };
   }
 
+  /**
+   * T-166: registra o evento da RevenueCat uma vez só (ela também manda de novo quando não recebe o
+   * 200 a tempo) e devolve a linha, nova ou a que já existia.
+   */
+  async registrarEventoDaLoja(
+    evento: EventoDaLoja,
+  ): Promise<{ id: string; processadoEm: Date | null }> {
+    await this.prisma.cliente.webhookEvento.createMany({
+      data: [
+        { provedor: 'revenuecat', idExterno: evento.id, tipo: evento.tipo, payload: { ...evento } },
+      ],
+      skipDuplicates: true,
+    });
+    return this.prisma.cliente.webhookEvento.findUniqueOrThrow({
+      where: { provedor_idExterno: { provedor: 'revenuecat', idExterno: evento.id } },
+      select: { id: true, processadoEm: true },
+    });
+  }
+
+  async eventoDaLoja(
+    id: string,
+  ): Promise<{ id: string; evento: EventoDaLoja; processadoEm: Date | null } | null> {
+    const linha = await this.prisma.cliente.webhookEvento.findFirst({
+      where: { id, provedor: 'revenuecat' },
+      select: { id: true, payload: true, processadoEm: true },
+    });
+    return linha
+      ? {
+          id: linha.id,
+          evento: linha.payload as unknown as EventoDaLoja,
+          processadoEm: linha.processadoEm,
+        }
+      : null;
+  }
+
   async evento(id: string): Promise<EventoRegistrado | null> {
-    const linha = await this.prisma.cliente.webhookEvento.findUnique({
-      where: { id },
+    const linha = await this.prisma.cliente.webhookEvento.findFirst({
+      where: { id, provedor: 'stripe' },
       select: { id: true, payload: true, processadoEm: true },
     });
     return linha

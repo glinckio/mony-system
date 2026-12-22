@@ -5,6 +5,7 @@
  * API do app Monitorizze e da assistente Mony.
  * OpenAPI spec version: 1
  */
+import type { SituacaoAssinaturaDtoOrigem } from './situacaoAssinaturaDtoOrigem';
 import type { SituacaoAssinaturaDtoPlano } from './situacaoAssinaturaDtoPlano';
 import type { SituacaoAssinaturaDtoStatus } from './situacaoAssinaturaDtoStatus';
 
@@ -17,4 +18,5 @@ export interface SituacaoAssinaturaDto {
   testeFim: string | null;
   gerenciavel: boolean;
   pagoAte: string | null;
+  origem: SituacaoAssinaturaDtoOrigem;
 }

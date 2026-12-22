@@ -320,6 +320,7 @@ describe.runIf(ativo)('integração: assinaturas pela Stripe', () => {
       testeFim: null,
       gerenciavel: true,
       pagoAte: null,
+      origem: 'stripe',
     });
     expect((await chamar(usuario, 'GET', '/assinatura/uso')).json()).toMatchObject({
       plano: 'mensal',
@@ -604,6 +605,7 @@ describe.runIf(ativo)('integração: assinaturas pela Stripe', () => {
       testeFim: null,
       gerenciavel: true,
       pagoAte: '2027-10-15T15:00:00.000Z',
+      origem: 'stripe',
     };
     expect((await chamar(usuario, 'GET', '/assinatura')).json()).toEqual(esperado);
     expect(

@@ -36,12 +36,19 @@ export const textosPlanos = {
   terminaEm: 'Termina em {{data}}. Não vai ser renovado.',
   inadimplente:
     'Não consegui cobrar a última fatura. Atualize a forma de pagamento para não voltar ao plano gratuito.',
-  /** Anual pago com Pix (T-105). */
+  /** Anual pago com Pix (T-105), antes da compra pela loja (T-166). */
   pagoComPix: 'Pago com Pix. Vale até {{data}} e não renova sozinho.',
-  renovarPix: 'Pagar mais 12 meses com Pix',
-  renovarPixAjuda: 'Os 12 meses novos começam quando o período atual termina.',
+  /** T-166: onde foi a compra. */
+  pelaAppStore: 'Assinado pela App Store.',
+  pelaPlayStore: 'Assinado pelo Google Play.',
   gerenciar: 'Gerenciar assinatura',
   gerenciarAjuda: 'Troque de plano ou de cartão, veja as faturas ou cancele.',
+  gerenciarAjudaLoja: 'Troque de plano ou cancele nas assinaturas da sua conta da loja.',
+  /** A assinatura é da outra loja: lá é que se gerencia. */
+  outraLojaPlayStore:
+    'Esta assinatura foi feita pelo Google Play. Para trocar de plano ou cancelar, use um aparelho Android com a mesma conta do Google.',
+  outraLojaAppStore:
+    'Esta assinatura foi feita pela App Store. Para trocar de plano ou cancelar, use um iPhone com a mesma conta da Apple.',
   erroPortal: 'Não consegui abrir a sua assinatura. Tente de novo.',
   /** A tela de planos (`/planos`, T-103), como no design do cliente. */
   venda: {
@@ -67,16 +74,32 @@ export const textosPlanos = {
     ],
     assinarAnual: 'Assinar plano anual',
     assinarMensal: 'Assinar plano mensal',
-    rodape: 'Cartão · renovação automática · cancele quando quiser',
-    /** T-105: a Stripe não aceita Pix em assinatura; no anual, ele é um pagamento único. */
-    pagarPix: 'Pagar 12 meses com Pix',
-    rodapePix: 'Com Pix, só no anual: 12 meses pagos de uma vez, sem renovação automática.',
+    rodape: 'Renovação automática · cancele quando quiser',
+    /**
+     * T-166: o que a Apple pede na tela de compra: quem cobra, a renovação automática e os links
+     * dos termos e da política.
+     */
+    cobrancaAppStore:
+      'A cobrança vem na sua conta da Apple. A assinatura renova sozinha pelo mesmo valor no fim de cada período, a menos que você cancele pelo menos 24 horas antes, nas assinaturas da sua conta.',
+    cobrancaPlayStore:
+      'A cobrança vem na sua conta do Google. A assinatura renova sozinha pelo mesmo valor no fim de cada período, a menos que você cancele antes, nas assinaturas do Google Play.',
+    termos: 'Termos de uso',
+    privacidade: 'Política de privacidade',
+    restaurar: 'Restaurar compras',
+    restaurado: 'Pronto, a sua assinatura voltou.',
+    nadaParaRestaurar: 'Não achei assinatura do Monitorizze nesta conta da loja.',
+    erroRestaurar: 'Não consegui falar com a loja. Tente de novo.',
+    indisponivel:
+      'A assinatura pelo app ainda não está disponível. Por enquanto, siga no plano grátis.',
+    erroLoja: 'Não consegui carregar os preços da loja.',
     continuarGratuito: 'Continuar no plano gratuito, com limites',
     confirmando: 'Confirmando o pagamento…',
+    pendente:
+      'A loja ainda está aprovando o pagamento. Assim que ela aprovar, o seu plano é liberado.',
     demorando:
-      'O pagamento ainda está sendo confirmado. Assim que a Stripe confirmar, o seu plano é liberado.',
+      'O pagamento ainda está sendo confirmado. Assim que a loja confirmar, o seu plano é liberado.',
     verSeuPlano: 'Ver seu plano',
     erro: 'Não consegui carregar os planos.',
-    erroCheckout: 'Não consegui abrir o pagamento. Tente de novo.',
+    erroCheckout: 'Não consegui concluir a compra. Tente de novo.',
   },
 };

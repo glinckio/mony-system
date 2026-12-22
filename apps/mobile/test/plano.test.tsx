@@ -7,15 +7,28 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import * as WebBrowser from 'expo-web-browser';
 
 import { rotaDoLink } from '@/lib/links-internos';
+import * as loja from '@/lib/loja';
+import type { PacoteDaLoja } from '@/lib/loja';
 import { relogio } from '@/lib/relogio';
 import { useSessao } from '@/stores/sessao';
 
 // A dica da primeira conversa (T-046) busca o onboarding; aqui o assunto é o [Ver planos].
 jest.mock('@/features/onboarding/components/dica', () => ({ Dica: () => null }));
-// O navegador do app (Stripe Checkout e portal): cada teste diz como ele fecha.
+// O navegador do app (portal da Stripe e documentos): cada teste diz como ele fecha.
 jest.mock('expo-web-browser', () => ({
   openAuthSessionAsync: jest.fn(),
+  openBrowserAsync: jest.fn(() => Promise.resolve({ type: 'cancel' })),
   WebBrowserResultType: { CANCEL: 'cancel' },
+}));
+// A loja do aparelho (T-166): cada teste diz o que ela vende e como a compra termina.
+jest.mock('@/lib/loja', () => ({
+  lojaDisponivel: jest.fn(() => true),
+  entrarNaLoja: jest.fn(() => Promise.resolve()),
+  sairDaLoja: jest.fn(() => Promise.resolve()),
+  pacotesDaLoja: jest.fn(),
+  comprarNaLoja: jest.fn(),
+  restaurarNaLoja: jest.fn(() => Promise.resolve()),
+  gerenciarNaLoja: jest.fn(() => Promise.resolve()),
 }));
 
 const ROTAS = path.resolve(__dirname, '../app');
@@ -94,12 +107,11 @@ const CONVERSA = {
   sugestoes: [],
 };
 
-const PRECOS = {
-  planos: [
-    { plano: 'mensal', valorCentavos: 1990 },
-    { plano: 'anual', valorCentavos: 19900 },
-  ],
-};
+/** O que a loja vende (T-166), com o preço formatado por ela. */
+const PACOTES: PacoteDaLoja[] = [
+  { plano: 'anual', preco: 'R$ 199,90', precoPorMes: 'R$ 16,66', pacote: {} as never },
+  { plano: 'mensal', preco: 'R$ 19,90', precoPorMes: null, pacote: {} as never },
+];
 
 const ANUAL: UsoPlano = { plano: 'anual', limitado: false, testeFim: null, limites: [] };
 
@@ -112,6 +124,14 @@ const SITUACAO_ANUAL: SituacaoAssinaturaPaga = {
   testeFim: null,
   gerenciavel: true,
   pagoAte: null,
+  origem: 'stripe',
+};
+
+/** T-166: o anual assinado pela App Store (o preço é o da loja, que o servidor não guarda). */
+const SITUACAO_APP_STORE: SituacaoAssinaturaPaga = {
+  ...SITUACAO_ANUAL,
+  valorCentavos: null,
+  origem: 'app_store',
 };
 
 const SITUACAO_TESTE: SituacaoAssinaturaPaga = {
@@ -123,6 +143,7 @@ const SITUACAO_TESTE: SituacaoAssinaturaPaga = {
   testeFim: TESTE.testeFim,
   gerenciavel: false,
   pagoAte: null,
+  origem: null,
 };
 
 /** T-105: o anual pago com Pix, sem renovação automática. */
@@ -132,9 +153,6 @@ const SITUACAO_PIX: SituacaoAssinaturaPaga = {
   pagoAte: '2027-10-15T15:00:00.000Z',
 };
 
-/** Os corpos de `POST /assinatura/checkout`, na ordem. */
-const checkouts: unknown[] = [];
-
 /** O que a API responde agora; o teste troca no meio (ex.: o webhook liberou o plano). */
 interface EstadoApi {
   uso: UsoPlano;
@@ -143,7 +161,6 @@ interface EstadoApi {
 
 function api(uso: UsoPlano, estado: EstadoApi = { uso, situacao: SITUACAO_TESTE }) {
   const pedidos: string[] = [];
-  checkouts.length = 0;
   globalThis.fetch = jest.fn<typeof fetch>((url, opcoes) => {
     const endereco = new URL(
       typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
@@ -154,11 +171,7 @@ function api(uso: UsoPlano, estado: EstadoApi = { uso, situacao: SITUACAO_TESTE 
       Promise.resolve(new Response(JSON.stringify(corpo), { status: 200 }));
     if (chave === 'GET /v1/assinatura/uso') return json(estado.uso);
     if (chave === 'GET /v1/assinatura') return json(estado.situacao);
-    if (chave === 'GET /v1/planos') return json(PRECOS);
-    if (chave === 'POST /v1/assinatura/checkout') {
-      checkouts.push(typeof opcoes?.body === 'string' ? JSON.parse(opcoes.body) : null);
-      return json({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
-    }
+    if (chave === 'POST /v1/assinatura/sincronizar') return json(estado.situacao);
     if (chave === 'POST /v1/assinatura/portal') {
       return json({ url: 'https://billing.stripe.com/p/session/test_1' });
     }
@@ -189,6 +202,9 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
   const fetchOriginal = globalThis.fetch;
 
   beforeEach(() => {
+    jest.mocked(loja.lojaDisponivel).mockReturnValue(true);
+    jest.mocked(loja.pacotesDaLoja).mockResolvedValue(PACOTES);
+    jest.mocked(loja.comprarNaLoja).mockResolvedValue('cancelado');
     jest.spyOn(relogio, 'agora').mockReturnValue(new Date('2026-10-15T15:00:00.000Z'));
     useSessao.getState().encerrar();
     useSessao.getState().iniciar({ id: 'u1', nome: 'Ana', onboardingConcluido: true }, 'acesso');
@@ -197,6 +213,7 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
   afterEach(() => {
     globalThis.fetch = fetchOriginal;
     jest.restoreAllMocks();
+    jest.clearAllMocks();
   });
 
   it('RN-123 o link dos planos abre a tela de planos (T-103)', () => {
@@ -279,22 +296,26 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
     TEMPO_LIMITE_MS,
   );
   it(
-    'T-103 os planos com os preços da API, o anual escolhido e quanto falta do teste',
+    'T-166 os planos com os preços da loja, o anual escolhido e quanto falta do teste',
     async () => {
       api(TESTE);
       renderRouter(ROTAS, { initialUrl: '/planos' });
-      const anual = await screen.findByRole('radio', { name: 'Anual, R$ 199,00/ano' }, ESPERA);
+      const anual = await screen.findByRole('radio', { name: 'Anual, R$ 199,90/ano' }, ESPERA);
       expect(anual).toBeChecked();
       expect(screen.getByRole('radio', { name: 'Mensal, R$ 19,90/mês' })).not.toBeChecked();
-      expect(screen.getByText('equivale a R$ 16,58 por mês')).toBeOnTheScreen();
+      expect(screen.getByText('equivale a R$ 16,66 por mês')).toBeOnTheScreen();
       expect(screen.getByText('Seu teste termina em 3 dias')).toBeOnTheScreen();
       expect(screen.getByText('Lançamentos ilimitados com a Mony')).toBeOnTheScreen();
       // O Open Finance saiu do lançamento (T-158).
       expect(screen.queryByText('Bancos conectados via Open Finance')).toBeNull();
-      // A Stripe não aceita Pix em assinatura (T-102): o rodapé fala só do cartão.
-      expect(
-        screen.getByText('Cartão · renovação automática · cancele quando quiser'),
-      ).toBeOnTheScreen();
+      expect(screen.getByText('Renovação automática · cancele quando quiser')).toBeOnTheScreen();
+      // O que a Apple pede na tela de compra: quem cobra, a renovação e os documentos.
+      expect(screen.getByText(/^A cobrança vem na sua conta da Apple\./)).toBeOnTheScreen();
+      expect(screen.getByRole('link', { name: 'Termos de uso' })).toBeOnTheScreen();
+      expect(screen.getByRole('link', { name: 'Política de privacidade' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Restaurar compras' })).toBeOnTheScreen();
+      // Sem Stripe no app: nem o Pix.
+      expect(screen.queryByRole('button', { name: 'Pagar 12 meses com Pix' })).toBeNull();
 
       fireEvent.press(screen.getByRole('radio', { name: 'Mensal, R$ 19,90/mês' }));
       expect(screen.getByRole('button', { name: 'Assinar plano mensal' })).toBeOnTheScreen();
@@ -303,15 +324,15 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
   );
 
   it(
-    'RN-128 assinar: abre o checkout, volta ao app e espera a API liberar o plano',
+    'RN-128 assinar: abre a compra da loja, e o servidor confere e libera o plano na hora',
     async () => {
       const estado: EstadoApi = { uso: TESTE, situacao: SITUACAO_TESTE };
       const pedidos = api(TESTE, estado);
-      jest.mocked(WebBrowser.openAuthSessionAsync).mockImplementation(() => {
-        // Enquanto a página da Stripe está aberta, o webhook libera o plano.
+      jest.mocked(loja.comprarNaLoja).mockImplementation(() => {
+        // A loja cobrou; a RevenueCat já sabe, e o servidor lê de lá.
         estado.uso = ANUAL;
-        estado.situacao = SITUACAO_ANUAL;
-        return Promise.resolve({ type: 'success', url: 'mony-dev://planos?checkout=sucesso' });
+        estado.situacao = SITUACAO_APP_STORE;
+        return Promise.resolve('comprado');
       });
       const app = renderRouter(ROTAS, { initialUrl: '/planos' });
       fireEvent.press(await screen.findByRole('button', { name: 'Assinar plano anual' }, ESPERA));
@@ -319,14 +340,13 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
       await waitFor(() => {
         expect(app.getPathname()).toBe('/mais/plano');
       }, ESPERA);
-      expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(
-        'https://checkout.stripe.com/c/pay/cs_test_1',
-        // T-085m: o build de desenvolvimento (o dos testes) volta no `mony-dev://`.
-        'mony-dev://planos',
+      expect(loja.comprarNaLoja).toHaveBeenCalledWith(
+        'u1',
+        expect.objectContaining({ plano: 'anual' }),
       );
-      expect(pedidos).toContain('POST /v1/assinatura/checkout');
+      expect(pedidos).toContain('POST /v1/assinatura/sincronizar');
       expect(await screen.findByText('Plano anual', {}, ESPERA)).toBeOnTheScreen();
-      expect(await screen.findByText('R$ 199,00 por ano', {}, ESPERA)).toBeOnTheScreen();
+      expect(await screen.findByText('Assinado pela App Store.', {}, ESPERA)).toBeOnTheScreen();
 
       // T-010b: o Mais fica embaixo do Seu plano; voltar leva à lista do Mais.
       act(() => {
@@ -339,20 +359,18 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
   );
 
   it(
-    'RN-128 fechar o checkout sem pagar deixa a pessoa nos planos, sem esperar',
+    'RN-128 fechar a janela da loja sem comprar deixa a pessoa nos planos, sem conferir',
     async () => {
       const pedidos = api(TESTE);
-      jest
-        .mocked(WebBrowser.openAuthSessionAsync)
-        .mockResolvedValue({ type: WebBrowser.WebBrowserResultType.CANCEL });
       const app = renderRouter(ROTAS, { initialUrl: '/planos' });
       fireEvent.press(await screen.findByRole('button', { name: 'Assinar plano anual' }, ESPERA));
       await waitFor(() => {
-        expect(pedidos.filter((pedido) => pedido === 'GET /v1/assinatura')).toHaveLength(1);
+        expect(loja.comprarNaLoja).toHaveBeenCalled();
       }, ESPERA);
       expect(
         await screen.findByRole('button', { name: 'Assinar plano anual' }, ESPERA),
       ).toBeEnabled();
+      expect(pedidos).not.toContain('POST /v1/assinatura/sincronizar');
       expect(screen.queryByText('Confirmando o pagamento…')).toBeNull();
       expect(app.getPathname()).toBe('/planos');
     },
@@ -360,7 +378,105 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
   );
 
   it(
-    'T-103 com plano pago, os planos levam ao seu plano: valor, próxima cobrança e o portal',
+    'T-166 pagamento que a loja ainda aprova: avisa e não espera',
+    async () => {
+      api(TESTE);
+      jest.mocked(loja.comprarNaLoja).mockResolvedValue('pendente');
+      renderRouter(ROTAS, { initialUrl: '/planos' });
+      fireEvent.press(await screen.findByRole('button', { name: 'Assinar plano anual' }, ESPERA));
+      expect(
+        await screen.findByText(
+          'A loja ainda está aprovando o pagamento. Assim que ela aprovar, o seu plano é liberado.',
+          {},
+          ESPERA,
+        ),
+      ).toBeOnTheScreen();
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-166 sem a chave da loja no build: a assinatura não está disponível',
+    async () => {
+      api(TESTE);
+      jest.mocked(loja.lojaDisponivel).mockReturnValue(false);
+      renderRouter(ROTAS, { initialUrl: '/planos' });
+      expect(
+        await screen.findByText(
+          'A assinatura pelo app ainda não está disponível. Por enquanto, siga no plano grátis.',
+          {},
+          ESPERA,
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Assinar plano anual' })).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'Continuar no plano gratuito, com limites' }),
+      ).toBeOnTheScreen();
+      expect(loja.pacotesDaLoja).not.toHaveBeenCalled();
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-166 restaurar compras: sem assinatura na conta da loja avisa; com ela, vai para o seu plano',
+    async () => {
+      const estado: EstadoApi = { uso: TESTE, situacao: SITUACAO_TESTE };
+      api(TESTE, estado);
+      const app = renderRouter(ROTAS, { initialUrl: '/planos' });
+      fireEvent.press(await screen.findByRole('button', { name: 'Restaurar compras' }, ESPERA));
+      expect(
+        await screen.findByText(
+          'Não achei assinatura do Monitorizze nesta conta da loja.',
+          {},
+          ESPERA,
+        ),
+      ).toBeOnTheScreen();
+      expect(loja.restaurarNaLoja).toHaveBeenCalledWith('u1');
+
+      estado.uso = ANUAL;
+      estado.situacao = SITUACAO_APP_STORE;
+      fireEvent.press(screen.getByRole('button', { name: 'Restaurar compras' }));
+      await waitFor(() => {
+        expect(app.getPathname()).toBe('/mais/plano');
+      }, ESPERA);
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-166 assinatura da loja: o [Gerenciar assinatura] abre as assinaturas da loja',
+    async () => {
+      const pedidos = api(ANUAL, { uso: ANUAL, situacao: SITUACAO_APP_STORE });
+      renderRouter(ROTAS, { initialUrl: '/mais/plano' });
+      expect(await screen.findByText('Assinado pela App Store.', {}, ESPERA)).toBeOnTheScreen();
+      expect(screen.getByText('Próxima cobrança em 15/out.')).toBeOnTheScreen();
+      expect(
+        screen.getByText('Troque de plano ou cancele nas assinaturas da sua conta da loja.'),
+      ).toBeOnTheScreen();
+      fireEvent.press(screen.getByRole('button', { name: 'Gerenciar assinatura' }));
+      await waitFor(() => {
+        expect(loja.gerenciarNaLoja).toHaveBeenCalledWith('u1');
+      }, ESPERA);
+      expect(pedidos).not.toContain('POST /v1/assinatura/portal');
+      expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-166 assinatura feita na outra loja: diz onde gerenciar, sem o botão',
+    async () => {
+      api(ANUAL, { uso: ANUAL, situacao: { ...SITUACAO_APP_STORE, origem: 'play_store' } });
+      renderRouter(ROTAS, { initialUrl: '/mais/plano' });
+      expect(await screen.findByText('Assinado pelo Google Play.', {}, ESPERA)).toBeOnTheScreen();
+      expect(screen.getByText(/^Esta assinatura foi feita pelo Google Play\./)).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Gerenciar assinatura' })).toBeNull();
+    },
+    TEMPO_LIMITE_MS,
+  );
+
+  it(
+    'T-103 com plano pago pela Stripe, os planos levam ao seu plano: valor, próxima cobrança e o portal',
     async () => {
       const pedidos = api(ANUAL, { uso: ANUAL, situacao: SITUACAO_ANUAL });
       jest
@@ -382,6 +498,7 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
         );
       }, ESPERA);
       expect(pedidos).toContain('POST /v1/assinatura/portal');
+      expect(loja.gerenciarNaLoja).not.toHaveBeenCalled();
     },
     TEMPO_LIMITE_MS,
   );
@@ -418,69 +535,15 @@ describe('seu plano e o [Ver planos] (T-100)', () => {
   );
 
   it(
-    'T-105 no anual, pagar com Pix abre o pagamento único e espera a API liberar os 12 meses',
+    'T-105 o anual pago com Pix mostra até quando vale, sem renovar no app nem portal',
     async () => {
-      const estado: EstadoApi = { uso: TESTE, situacao: SITUACAO_TESTE };
-      api(TESTE, estado);
-      jest.mocked(WebBrowser.openAuthSessionAsync).mockImplementation(() => {
-        estado.uso = ANUAL;
-        estado.situacao = SITUACAO_PIX;
-        return Promise.resolve({ type: 'success', url: 'mony-dev://planos?checkout=sucesso' });
-      });
-      const app = renderRouter(ROTAS, { initialUrl: '/planos' });
-      expect(
-        await screen.findByText(
-          'Com Pix, só no anual: 12 meses pagos de uma vez, sem renovação automática.',
-          {},
-          ESPERA,
-        ),
-      ).toBeOnTheScreen();
-      fireEvent.press(screen.getByRole('button', { name: 'Pagar 12 meses com Pix' }));
-      await waitFor(() => {
-        expect(app.getPathname()).toBe('/mais/plano');
-      }, ESPERA);
-      expect(checkouts).toEqual([{ plano: 'anual', forma: 'pix', esquema: 'mony-dev' }]);
+      api(ANUAL, { uso: ANUAL, situacao: SITUACAO_PIX });
+      renderRouter(ROTAS, { initialUrl: '/mais/plano' });
       expect(
         await screen.findByText('Pago com Pix. Vale até 15/out e não renova sozinho.', {}, ESPERA),
       ).toBeOnTheScreen();
-      // Sem assinatura no cartão, não há o que gerenciar no portal.
+      expect(screen.queryByRole('button', { name: 'Pagar mais 12 meses com Pix' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Gerenciar assinatura' })).toBeNull();
-    },
-    TEMPO_LIMITE_MS,
-  );
-
-  it(
-    'T-105 o mensal não oferece o Pix',
-    async () => {
-      api(TESTE);
-      renderRouter(ROTAS, { initialUrl: '/planos' });
-      fireEvent.press(await screen.findByRole('radio', { name: /^Mensal/ }, ESPERA));
-      expect(screen.queryByRole('button', { name: 'Pagar 12 meses com Pix' })).toBeNull();
-      fireEvent.press(screen.getByRole('button', { name: 'Assinar plano mensal' }));
-      await waitFor(() => {
-        expect(checkouts).toEqual([{ plano: 'mensal', forma: 'cartao', esquema: 'mony-dev' }]);
-      }, ESPERA);
-    },
-    TEMPO_LIMITE_MS,
-  );
-
-  it(
-    'T-105 em Seu plano, pagar mais 12 meses com Pix espera o novo fim',
-    async () => {
-      const estado: EstadoApi = { uso: ANUAL, situacao: SITUACAO_PIX };
-      api(ANUAL, estado);
-      jest.mocked(WebBrowser.openAuthSessionAsync).mockImplementation(() => {
-        estado.situacao = { ...SITUACAO_PIX, pagoAte: '2028-11-20T15:00:00.000Z' };
-        return Promise.resolve({ type: 'success', url: 'mony-dev://planos?checkout=sucesso' });
-      });
-      renderRouter(ROTAS, { initialUrl: '/mais/plano' });
-      fireEvent.press(
-        await screen.findByRole('button', { name: 'Pagar mais 12 meses com Pix' }, ESPERA),
-      );
-      expect(
-        await screen.findByText('Pago com Pix. Vale até 20/nov e não renova sozinho.', {}, ESPERA),
-      ).toBeOnTheScreen();
-      expect(checkouts).toEqual([{ plano: 'anual', forma: 'pix', esquema: 'mony-dev' }]);
     },
     TEMPO_LIMITE_MS,
   );

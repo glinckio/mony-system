@@ -466,3 +466,12 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - dep: T-086a · docs: 08 · print do cliente em 2026-12-21
 - [x] **T-164** Galeria não abria no iPhone pela folha da foto de perfil (e, pelo mesmo motivo, a galeria, o PDF e o leitor de QR da folha do chat): a ação agora espera a folha sumir (`useDepoisDeFechar`) (PR #209)
   - dep: T-162 · docs: 04 · teste do dono no TestFlight (build 15) em 2026-12-21
+- [ ] **T-166** Compra do plano pela loja (Apple e Google) com a RevenueCat, no lugar da Stripe dentro do app: as duas lojas exigem a compra delas no app (doc 10, "Lojas"). Dividida em T-166a a T-166c.
+  - dep: T-102, T-103 · RN-128, RN-131, RN-161 · docs: 04, 05, 06, 10, 11, 12 · pedido do dono em 2026-12-22
+- [x] **T-166a** Servidor: `POST /webhooks/revenuecat` com o segredo no `Authorization`, eventos registrados uma vez só e processados no worker lendo a situação atual na RevenueCat (`GET /v1/subscribers/{id}`); `POST /assinatura/sincronizar` para o app pedir a leitura logo depois da compra; a origem da assinatura (`stripe`, `app_store`, `play_store`) no `GET /assinatura`; a exclusão da conta não cancela a assinatura da loja (só a pessoa cancela) (PR #214)
+  - dep: T-102 · RN-128, RN-131, RN-161 · docs: 05, 06, 10, 11
+- [x] **T-166b** App: `react-native-purchases` com o id do usuário, [Assinar] pela janela de compra da loja com o preço da loja, [Restaurar compras], [Gerenciar assinatura] nas assinaturas do aparelho; sem Stripe e sem Pix no app; sem a chave da loja no build, a tela diz que a assinatura não está disponível; a exclusão da conta avisa quem assinou pela loja (PR #214)
+  - dep: T-166a, T-103 · docs: 04, 12
+- [ ] **T-166c** 👤 Configurar a venda nas lojas: conta na RevenueCat com o app do iPhone e do Android, contrato de apps pagos no App Store Connect (dados bancários e fiscais), assinaturas mensal e anual nas duas lojas com os ids `monitorizze_mensal` e `monitorizze_anual`, chaves no EAS e no servidor, webhook da RevenueCat, Programa de Pequenas Empresas da Apple
+  - dep: T-166a, T-166b · docs: 10, 12
+

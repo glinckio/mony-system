@@ -5,7 +5,16 @@
 import { z } from 'zod';
 
 import { ESQUEMAS_APP } from './alertas.js';
-import { PLANOS, PLANOS_PAGOS, RECURSOS_PLANO, STATUS_ASSINATURA } from './enums.js';
+import {
+  LOJAS_ASSINATURA,
+  type LojaAssinatura,
+  PLANOS,
+  PLANOS_PAGOS,
+  RECURSOS_PLANO,
+  STATUS_ASSINATURA,
+} from './enums.js';
+
+export { LOJAS_ASSINATURA, type LojaAssinatura };
 
 /**
  * Como o limite conta (RN-120): uso por dia ou por mês no fuso do usuário (lançamento, mensagem e
@@ -55,9 +64,34 @@ export const esquemaPlanoAVenda = z.object({
 export const esquemaPlanosAVenda = z.object({ planos: z.array(esquemaPlanoAVenda) });
 
 /**
+ * Onde a assinatura paga foi comprada (T-166): na Stripe (antes da T-166, ou pela web) ou na loja do
+ * aparelho, pela RevenueCat. Quem compra na loja cancela e troca de plano na loja.
+ */
+export const ORIGENS_ASSINATURA = ['stripe', 'app_store', 'play_store'] as const;
+export type OrigemAssinatura = (typeof ORIGENS_ASSINATURA)[number];
+
+/**
+ * Os ids das assinaturas nas lojas (T-166), iguais no App Store Connect e no Play Console. No Google,
+ * a RevenueCat junta o id do plano base (`monitorizze_mensal:mensal`); vale o que vem antes dos `:`.
+ */
+export const PRODUTOS_LOJA = {
+  mensal: 'monitorizze_mensal',
+  anual: 'monitorizze_anual',
+} as const satisfies Record<(typeof PLANOS_PAGOS)[number], string>;
+
+/** O plano pago de um produto da loja; `null` para um produto que não é do Mony. */
+export function planoDoProdutoDaLoja(produtoId: string): (typeof PLANOS_PAGOS)[number] | null {
+  const id = produtoId.split(':')[0];
+  for (const plano of PLANOS_PAGOS) {
+    if (PRODUTOS_LOJA[plano] === id) return plano;
+  }
+  return null;
+}
+
+/**
  * `GET /assinatura` (T-102). `plano` é o que vale agora, como em `/assinatura/uso`. `status` é o da
- * assinatura paga (`inadimplente`: a Stripe ainda tenta cobrar, RN-131); `null` sem assinatura
- * paga. `gerenciavel`: já passou pelo checkout e pode abrir o portal.
+ * assinatura paga (`inadimplente`: a cobrança falhou e a loja ou a Stripe ainda tenta, RN-131);
+ * `null` sem assinatura paga. `gerenciavel`: há onde gerenciar (o portal da Stripe ou a loja).
  */
 export const esquemaSituacaoAssinatura = z.object({
   plano: z.enum(PLANOS),
@@ -72,6 +106,8 @@ export const esquemaSituacaoAssinatura = z.object({
    * assinatura no cartão. Com ele, `proximaCobranca` é `null`.
    */
   pagoAte: z.string().nullable(),
+  /** T-166: onde a assinatura paga foi comprada; `null` sem assinatura paga. */
+  origem: z.enum(ORIGENS_ASSINATURA).nullable(),
 });
 
 /**

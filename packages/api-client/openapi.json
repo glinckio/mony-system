@@ -6943,6 +6943,32 @@
         ]
       }
     },
+    "/v1/assinatura/sincronizar": {
+      "post": {
+        "operationId": "sincronizarAssinaturas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "T-166: lê na RevenueCat as assinaturas da pessoa nas lojas e grava o plano. O app chama logo depois da compra e ao restaurar (RN-128).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoAssinaturaDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assinatura"
+        ]
+      }
+    },
     "/v1/assinatura/checkout": {
       "post": {
         "operationId": "checkoutAssinaturas",
@@ -21475,6 +21501,21 @@
                 "type": "null"
               }
             ]
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stripe",
+                  "app_store",
+                  "play_store"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -21485,7 +21526,8 @@
           "cancelamentoAgendado",
           "testeFim",
           "gerenciavel",
-          "pagoAte"
+          "pagoAte",
+          "origem"
         ]
       },
       "PedidoCheckoutDto": {

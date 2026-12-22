@@ -400,6 +400,80 @@ export function useSituacaoAssinaturas<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getSincronizarAssinaturasUrl = () => {
+  return `/v1/assinatura/sincronizar`;
+};
+
+export const sincronizarAssinaturas = async (
+  options?: Parameters<typeof requisicao>[1],
+): Promise<SituacaoAssinaturaDto> => {
+  return requisicao<SituacaoAssinaturaDto>(getSincronizarAssinaturasUrl(), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getSincronizarAssinaturasMutationKey = () => ['sincronizarAssinaturas'] as const;
+
+export const getSincronizarAssinaturasMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sincronizarAssinaturas>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof requisicao>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sincronizarAssinaturas>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getSincronizarAssinaturasMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sincronizarAssinaturas>>,
+    void
+  > = () => {
+    return sincronizarAssinaturas(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SincronizarAssinaturasMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sincronizarAssinaturas>>
+>;
+
+export type SincronizarAssinaturasMutationError = unknown;
+
+export const useSincronizarAssinaturas = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sincronizarAssinaturas>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof requisicao>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof sincronizarAssinaturas>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getSincronizarAssinaturasMutationOptions(options), queryClient);
+};
 export const getCheckoutAssinaturasUrl = () => {
   return `/v1/assinatura/checkout`;
 };

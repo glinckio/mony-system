@@ -1,16 +1,17 @@
-import { formatarCentavos } from '@mony/shared/dinheiro';
 import { dataNoFuso } from '@mony/shared/datas';
 import type { PlanoPago } from '@mony/shared/enums';
-import type { PlanosAVenda, UsoPlano } from '@mony/shared/planos';
-import { usePlanosPlanos } from '@mony/api-client';
+import type { UsoPlano } from '@mony/shared/planos';
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native';
 
-import { useAssinar } from '@/features/planos/hooks/use-cobranca';
+import { useAssinar, usePacotesDaLoja, useRestaurar } from '@/features/planos/hooks/use-cobranca';
 import { usePlano } from '@/features/planos/hooks/use-plano';
+import { urlDocumento } from '@/lib/config';
 import { useFusoDoUsuario } from '@/lib/fuso';
+import { lojaDisponivel, type PacoteDaLoja } from '@/lib/loja';
 import { relogio } from '@/lib/relogio';
 import {
   Botao,
@@ -58,7 +59,7 @@ function SeloDoTeste({ testeFim }: { testeFim: string }) {
 
 interface PropsOpcaoPlano {
   titulo: string;
-  ajuda: string;
+  ajuda: string | null;
   valor: string;
   periodo: string;
   selecionado: boolean;
@@ -100,9 +101,11 @@ function OpcaoPlano({
           <Texto variante="titulo">{titulo}</Texto>
           {selo ? <Etiqueta texto={selo} tom="receita" alinhamento="inicio" /> : null}
         </View>
-        <Texto variante="corpo-sm" cor="suave">
-          {ajuda}
-        </Texto>
+        {ajuda ? (
+          <Texto variante="corpo-sm" cor="suave">
+            {ajuda}
+          </Texto>
+        ) : null}
       </View>
       <Texto variante="titulo">
         {valor}
@@ -114,18 +117,79 @@ function OpcaoPlano({
   );
 }
 
-function ConteudoPlanos({ precos, uso }: { precos: PlanosAVenda; uso: UsoPlano }) {
+/** Restaurar compras e o que a Apple pede na tela de compra: quem cobra, renovação e documentos. */
+function Rodape() {
+  const { t } = useTranslation();
+  const { restaurar, restaurando, resultado } = useRestaurar();
+  const abrir = (documento: 'termos' | 'privacidade') => {
+    void WebBrowser.openBrowserAsync(urlDocumento(documento));
+  };
+  return (
+    <View className="gap-2">
+      <Texto variante="legenda" cor="suave" className="text-center">
+        {t(
+          Platform.OS === 'ios'
+            ? 'planos.venda.cobrancaAppStore'
+            : 'planos.venda.cobrancaPlayStore',
+        )}
+      </Texto>
+      <View className="flex-row flex-wrap justify-center gap-x-4">
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => {
+            abrir('termos');
+          }}
+        >
+          <Texto variante="legenda" className="underline">
+            {t('planos.venda.termos')}
+          </Texto>
+        </Pressable>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => {
+            abrir('privacidade');
+          }}
+        >
+          <Texto variante="legenda" className="underline">
+            {t('planos.venda.privacidade')}
+          </Texto>
+        </Pressable>
+      </View>
+      <Botao
+        titulo={t('planos.venda.restaurar')}
+        variante="fantasma"
+        carregando={restaurando}
+        aoPressionar={restaurar}
+      />
+      {resultado !== null && resultado !== 'restaurado' ? (
+        <Texto
+          variante="corpo-sm"
+          cor={resultado === 'erro' ? 'perigo' : 'suave'}
+          className="text-center"
+          accessibilityLiveRegion="polite"
+        >
+          {t(
+            resultado === 'erro' ? 'planos.venda.erroRestaurar' : 'planos.venda.nadaParaRestaurar',
+          )}
+        </Texto>
+      ) : null}
+      {resultado === 'restaurado' ? <IrParaSeuPlano /> : null}
+    </View>
+  );
+}
+
+function ConteudoPlanos({ pacotes, uso }: { pacotes: PacoteDaLoja[]; uso: UsoPlano }) {
   const { t } = useTranslation();
   const router = useRouter();
   const [escolhido, definirEscolhido] = useState<PlanoPago>('anual');
-  const { etapa, erro, jaAssina, assinar } = useAssinar();
-  const valor = (plano: PlanoPago) =>
-    precos.planos.find((preco) => preco.plano === plano)?.valorCentavos ?? null;
-  const anual = valor('anual');
-  const mensal = valor('mensal');
+  const { etapa, erro, assinar } = useAssinar();
+  const pacote = (plano: PlanoPago) => pacotes.find((item) => item.plano === plano) ?? null;
+  const anual = pacote('anual');
+  const mensal = pacote('mensal');
+  const paraAssinar = pacote(escolhido) ?? anual ?? mensal;
   const beneficios = t('planos.venda.beneficios', { returnObjects: true });
 
-  if (etapa === 'pago' || jaAssina) return <IrParaSeuPlano />;
+  if (etapa === 'pago') return <IrParaSeuPlano />;
 
   const fechar = () => {
     if (router.canGoBack()) router.back();
@@ -142,35 +206,41 @@ function ConteudoPlanos({ precos, uso }: { precos: PlanosAVenda; uso: UsoPlano }
         <Texto variante="titulo-xl" accessibilityRole="header">
           {t('planos.venda.titulo')}
         </Texto>
-        <View className="gap-3" accessibilityRole="radiogroup">
-          {anual !== null ? (
-            <OpcaoPlano
-              titulo={t('planos.venda.anual')}
-              selo={t('planos.venda.melhorValor')}
-              ajuda={t('planos.venda.equivale', {
-                valor: formatarCentavos(Math.round(anual / 12)),
-              })}
-              valor={formatarCentavos(anual)}
-              periodo={t('planos.venda.porAno')}
-              selecionado={escolhido === 'anual'}
-              aoEscolher={() => {
-                definirEscolhido('anual');
-              }}
-            />
-          ) : null}
-          {mensal !== null ? (
-            <OpcaoPlano
-              titulo={t('planos.venda.mensal')}
-              ajuda={t('planos.venda.canceleQuandoQuiser')}
-              valor={formatarCentavos(mensal)}
-              periodo={t('planos.venda.porMes')}
-              selecionado={escolhido === 'mensal'}
-              aoEscolher={() => {
-                definirEscolhido('mensal');
-              }}
-            />
-          ) : null}
-        </View>
+        {pacotes.length === 0 ? (
+          <Texto cor="suave">{t('planos.venda.indisponivel')}</Texto>
+        ) : (
+          <View className="gap-3" accessibilityRole="radiogroup">
+            {anual ? (
+              <OpcaoPlano
+                titulo={t('planos.venda.anual')}
+                selo={t('planos.venda.melhorValor')}
+                ajuda={
+                  anual.precoPorMes
+                    ? t('planos.venda.equivale', { valor: anual.precoPorMes })
+                    : null
+                }
+                valor={anual.preco}
+                periodo={t('planos.venda.porAno')}
+                selecionado={paraAssinar?.plano === 'anual'}
+                aoEscolher={() => {
+                  definirEscolhido('anual');
+                }}
+              />
+            ) : null}
+            {mensal ? (
+              <OpcaoPlano
+                titulo={t('planos.venda.mensal')}
+                ajuda={t('planos.venda.canceleQuandoQuiser')}
+                valor={mensal.preco}
+                periodo={t('planos.venda.porMes')}
+                selecionado={paraAssinar?.plano === 'mensal'}
+                aoEscolher={() => {
+                  definirEscolhido('mensal');
+                }}
+              />
+            ) : null}
+          </View>
+        )}
         <Card className="gap-3">
           <Texto variante="legenda" cor="suave" className="font-forte" accessibilityRole="header">
             {t('planos.venda.incluso').toUpperCase()}
@@ -182,6 +252,7 @@ function ConteudoPlanos({ precos, uso }: { precos: PlanosAVenda; uso: UsoPlano }
             </View>
           ))}
         </Card>
+        {pacotes.length > 0 ? <Rodape /> : null}
       </ScrollView>
       <View className="gap-3 pb-4 pt-2">
         {etapa === 'confirmando' ? (
@@ -192,9 +263,11 @@ function ConteudoPlanos({ precos, uso }: { precos: PlanosAVenda; uso: UsoPlano }
             <ActivityIndicator color={cores.texto} />
             <Texto>{t('planos.venda.confirmando')}</Texto>
           </View>
-        ) : etapa === 'demorando' ? (
+        ) : etapa === 'demorando' || etapa === 'pendente' ? (
           <View className="gap-3" accessibilityLiveRegion="polite">
-            <Texto className="text-center">{t('planos.venda.demorando')}</Texto>
+            <Texto className="text-center">
+              {t(etapa === 'pendente' ? 'planos.venda.pendente' : 'planos.venda.demorando')}
+            </Texto>
             <Botao
               titulo={t('planos.venda.verSeuPlano')}
               larguraTotal
@@ -215,37 +288,24 @@ function ConteudoPlanos({ precos, uso }: { precos: PlanosAVenda; uso: UsoPlano }
                 {t('planos.venda.erroCheckout')}
               </Texto>
             ) : null}
-            <Botao
-              titulo={
-                escolhido === 'anual'
-                  ? t('planos.venda.assinarAnual')
-                  : t('planos.venda.assinarMensal')
-              }
-              larguraTotal
-              carregando={etapa === 'abrindo'}
-              desabilitado={valor(escolhido) === null}
-              aoPressionar={() => {
-                assinar(escolhido, 'cartao');
-              }}
-            />
-            {escolhido === 'anual' && anual !== null ? (
-              <Botao
-                titulo={t('planos.venda.pagarPix')}
-                variante="secundaria"
-                larguraTotal
-                desabilitado={etapa === 'abrindo'}
-                aoPressionar={() => {
-                  assinar('anual', 'pix');
-                }}
-              />
-            ) : null}
-            <Texto variante="legenda" cor="suave" className="text-center">
-              {t('planos.venda.rodape')}
-            </Texto>
-            {escolhido === 'anual' ? (
-              <Texto variante="legenda" cor="suave" className="text-center">
-                {t('planos.venda.rodapePix')}
-              </Texto>
+            {paraAssinar ? (
+              <>
+                <Botao
+                  titulo={
+                    paraAssinar.plano === 'anual'
+                      ? t('planos.venda.assinarAnual')
+                      : t('planos.venda.assinarMensal')
+                  }
+                  larguraTotal
+                  carregando={etapa === 'abrindo'}
+                  aoPressionar={() => {
+                    assinar(paraAssinar);
+                  }}
+                />
+                <Texto variante="legenda" cor="suave" className="text-center">
+                  {t('planos.venda.rodape')}
+                </Texto>
+              </>
             ) : null}
             <Botao
               titulo={t('planos.venda.continuarGratuito')}
@@ -260,26 +320,29 @@ function ConteudoPlanos({ precos, uso }: { precos: PlanosAVenda; uso: UsoPlano }
 }
 
 /**
- * Planos (`/planos`, T-103), como no design do cliente: anual (escolhido) e mensal com os preços de
- * `GET /planos`, o que os pagos liberam e o [Assinar], que abre o Stripe Checkout no navegador do
- * app. No anual, também o [Pagar 12 meses com Pix], um pagamento único (T-105). É onde o [Ver planos] leva (Mony, limites, relatórios, avisos do teste). Quem já assina vai
- * para "Seu plano", onde gerencia a assinatura.
+ * Planos (`/planos`, T-103), como no design do cliente: anual (escolhido) e mensal com os preços da
+ * loja do aparelho, o que os pagos liberam e o [Assinar], que abre a janela de compra da loja
+ * (T-166). Embaixo, o que a Apple pede: quem cobra, a renovação, os termos, a política e o
+ * [Restaurar compras]. Sem a chave da loja no build, diz que a assinatura não está disponível. É
+ * onde o [Ver planos] leva (Mony, limites, relatórios, avisos do teste). Quem já assina vai para
+ * "Seu plano", onde gerencia a assinatura.
  */
 export default function TelaPlanos() {
   const { t } = useTranslation();
-  const precos = usePlanosPlanos();
+  const pacotes = usePacotesDaLoja();
   const uso = usePlano();
   const pago = uso.data?.plano === 'mensal' || uso.data?.plano === 'anual';
   if (pago) return <IrParaSeuPlano />;
+  const prontos = lojaDisponivel() ? pacotes.data : [];
   return (
     <Tela className="px-4 pt-2" bordas={['top', 'bottom']}>
-      {precos.data && uso.data ? (
-        <ConteudoPlanos precos={precos.data} uso={uso.data} />
-      ) : precos.isError || uso.isError ? (
+      {prontos && uso.data ? (
+        <ConteudoPlanos pacotes={prontos} uso={uso.data} />
+      ) : pacotes.isError || uso.isError ? (
         <Erro
-          mensagem={t('planos.venda.erro')}
+          mensagem={t(pacotes.isError ? 'planos.venda.erroLoja' : 'planos.venda.erro')}
           aoTentarDeNovo={() => {
-            void precos.refetch();
+            void pacotes.refetch();
             void uso.refetch();
           }}
         />
