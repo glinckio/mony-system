@@ -4,15 +4,31 @@ import { useTranslation } from 'react-i18next';
 
 import type { BlocoDocumento, DocumentoLegal } from './documento';
 
-/** `**texto**` em negrito; o resto como veio. */
+/** Um e-mail no meio do texto (o de suporte, o do encarregado). */
+const EMAIL = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/;
+
+/** Os e-mails viram links `mailto:` (T-146e); o resto como veio. */
+function comEmails(texto: string): ReactNode {
+  return texto.split(EMAIL).map((trecho, indice) =>
+    indice % 2 === 1 ? (
+      <a key={indice} href={`mailto:${trecho}`} className="underline underline-offset-2">
+        {trecho}
+      </a>
+    ) : (
+      <Fragment key={indice}>{trecho}</Fragment>
+    ),
+  );
+}
+
+/** `**texto**` em negrito e os e-mails como links; o resto como veio. */
 function comNegrito(texto: string): ReactNode {
   return texto.split('**').map((trecho, indice) =>
     indice % 2 === 1 ? (
       <strong key={indice} className="font-semibold">
-        {trecho}
+        {comEmails(trecho)}
       </strong>
     ) : (
-      <Fragment key={indice}>{trecho}</Fragment>
+      <Fragment key={indice}>{comEmails(trecho)}</Fragment>
     ),
   );
 }
@@ -93,6 +109,13 @@ export function PaginaDocumento({ documento }: { documento: DocumentoLegal }) {
             activeProps={{ className: 'font-medium text-foreground' }}
           >
             {t('legal.excluirConta')}
+          </Link>
+          <Link
+            to="/suporte"
+            className="text-sm text-muted-foreground hover:text-foreground"
+            activeProps={{ className: 'font-medium text-foreground' }}
+          >
+            {t('legal.suporte')}
           </Link>
         </nav>
       </header>

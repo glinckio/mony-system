@@ -13,6 +13,7 @@ import { Route as PainelRouteImport } from './rotas/_painel';
 import { Route as EntrarRouteImport } from './rotas/entrar';
 import { Route as ExcluirContaRouteImport } from './rotas/excluir-conta';
 import { Route as PrivacidadeRouteImport } from './rotas/privacidade';
+import { Route as SuporteRouteImport } from './rotas/suporte';
 import { Route as TermosRouteImport } from './rotas/termos';
 import { Route as PainelIndexRouteImport } from './rotas/_painel/index';
 import { Route as PainelAssinaturasRouteImport } from './rotas/_painel/assinaturas';
@@ -43,6 +44,11 @@ const ExcluirContaRoute = ExcluirContaRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SuporteRoute = SuporteRouteImport.update({
+  id: '/suporte',
+  path: '/suporte',
   getParentRoute: () => rootRouteImport,
 } as any);
 const TermosRoute = TermosRouteImport.update({
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute;
   '/excluir-conta': typeof ExcluirContaRoute;
   '/privacidade': typeof PrivacidadeRoute;
+  '/suporte': typeof SuporteRoute;
   '/termos': typeof TermosRoute;
   '/assinaturas': typeof PainelAssinaturasRoute;
   '/auditoria': typeof PainelAuditoriaRoute;
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute;
   '/excluir-conta': typeof ExcluirContaRoute;
   '/privacidade': typeof PrivacidadeRoute;
+  '/suporte': typeof SuporteRoute;
   '/termos': typeof TermosRoute;
   '/assinaturas': typeof PainelAssinaturasRoute;
   '/auditoria': typeof PainelAuditoriaRoute;
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute;
   '/excluir-conta': typeof ExcluirContaRoute;
   '/privacidade': typeof PrivacidadeRoute;
+  '/suporte': typeof SuporteRoute;
   '/termos': typeof TermosRoute;
   '/_painel/assinaturas': typeof PainelAssinaturasRoute;
   '/_painel/auditoria': typeof PainelAuditoriaRoute;
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/excluir-conta'
     | '/privacidade'
+    | '/suporte'
     | '/termos'
     | '/assinaturas'
     | '/auditoria'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/excluir-conta'
     | '/privacidade'
+    | '/suporte'
     | '/termos'
     | '/assinaturas'
     | '/auditoria'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/excluir-conta'
     | '/privacidade'
+    | '/suporte'
     | '/termos'
     | '/_painel/assinaturas'
     | '/_painel/auditoria'
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   EntrarRoute: typeof EntrarRoute;
   ExcluirContaRoute: typeof ExcluirContaRoute;
   PrivacidadeRoute: typeof PrivacidadeRoute;
+  SuporteRoute: typeof SuporteRoute;
   TermosRoute: typeof TermosRoute;
 }
 
@@ -250,6 +263,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade';
       fullPath: '/privacidade';
       preLoaderRoute: typeof PrivacidadeRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/suporte': {
+      id: '/suporte';
+      path: '/suporte';
+      fullPath: '/suporte';
+      preLoaderRoute: typeof SuporteRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/termos': {
@@ -375,6 +395,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrarRoute: EntrarRoute,
   ExcluirContaRoute: ExcluirContaRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  SuporteRoute: SuporteRoute,
   TermosRoute: TermosRoute,
 };
 export const routeTree = rootRouteImport

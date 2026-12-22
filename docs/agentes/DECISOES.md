@@ -1390,3 +1390,6 @@ Contexto: com a foto de perfil conferida no TestFlight, o dono pediu para public
 
 ## 2026-12-21 — T-146d — Build do Android pelo GitHub
 Contexto: só havia o workflow do iPhone. Decisão: `eas-build-android.yml`, igual ao do iPhone (Linux, eas-cli 28.3.1, `--no-wait`, API de staging), sem envio automático: o primeiro `.aab` de um app sobe à mão no Play Console, e o `eas submit` precisa da chave de conta de serviço do Google. A chave de assinatura fica no EAS; com a Assinatura de apps do Google Play, ela vira a chave de upload. Alternativa: `--auto-submit` já agora (falha sem a chave e sem o primeiro envio). Reversível: sim.
+
+## 2026-12-22 — T-146e — Página de suporte
+Contexto: a App Store pede uma URL de suporte, e o dono escolheu o e-mail suporte@monitorizze.com.br. Decisão: página `/suporte` no painel, no molde de `/excluir-conta`, com o e-mail, as dúvidas comuns (senha, plano, exportar dados, excluir conta) e a empresa; sem prazo de resposta, que o cliente não definiu. Os e-mails das páginas públicas viram links `mailto:`. Alternativa: um site à parte ou só o e-mail. Reversível: sim, `src/legal/suporte.ts`.

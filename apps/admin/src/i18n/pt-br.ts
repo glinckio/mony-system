@@ -19,6 +19,7 @@ export const textosPtBr = {
     termos: 'Termos de Uso',
     privacidade: 'Política de Privacidade',
     excluirConta: 'Excluir conta',
+    suporte: 'Suporte',
     versao: 'Versão {{versao}}',
   },
   entrar: {

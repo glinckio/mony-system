@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,7 +50,16 @@ describe('termos e privacidade (T-140g)', () => {
       await screen.findByRole('heading', { level: 1, name: 'Política de Privacidade' }),
     ).toBeVisible();
     expect(screen.getByRole('cell', { name: CAMPOS_ABERTOS.paisTelefonia })).toBeVisible();
-    expect(screen.getByText(/leonardo@monitorizze\.com\.br\. Suporte geral/)).toBeVisible();
+    // Os e-mails viram links (T-146e).
+    const contato = screen.getByText(
+      (_, elemento) =>
+        elemento?.tagName === 'P' &&
+        elemento.textContent ===
+          'Privacidade: leonardo@monitorizze.com.br. Suporte geral: suporte@monitorizze.com.br.',
+    );
+    expect(
+      within(contato).getByRole('link', { name: 'suporte@monitorizze.com.br' }),
+    ).toHaveAttribute('href', 'mailto:suporte@monitorizze.com.br');
 
     await userEvent.click(screen.getByRole('link', { name: 'Termos de Uso' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Termos de Uso' })).toBeVisible();
@@ -69,6 +78,25 @@ describe('termos e privacidade (T-140g)', () => {
     expect(screen.getByRole('heading', { name: 'Sem o app' })).toBeVisible();
     expect(screen.getByText(/suporte@monitorizze\.com\.br/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Excluir conta' })).toBeVisible();
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it('T-146e o suporte abre sem login, com o e-mail clicável, as dúvidas comuns e quem oferece o app', async () => {
+    const buscar = vi.fn();
+    vi.stubGlobal('fetch', buscar);
+    const roteador = abrir('/excluir-conta');
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Suporte' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Suporte do Monitorizze' }),
+    ).toBeVisible();
+    expect(roteador.state.location.pathname).toBe('/suporte');
+    expect(screen.getByRole('link', { name: 'suporte@monitorizze.com.br' })).toHaveAttribute(
+      'href',
+      'mailto:suporte@monitorizze.com.br',
+    );
+    expect(screen.getByRole('heading', { name: 'Dúvidas comuns' })).toBeVisible();
+    expect(screen.getByText(/CNPJ 57\.620\.690\/0001-07/)).toBeVisible();
     expect(buscar).not.toHaveBeenCalled();
   });
 });
