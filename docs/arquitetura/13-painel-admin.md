@@ -24,8 +24,9 @@ O painel é um site estático (`vite build`). Em desenvolvimento, o Vite repassa
 ## Páginas públicas (T-140g)
 
 - `/termos` e `/privacidade` ficam fora do `_painel`: abrem sem login e não chamam a API. São os links do app (cadastro e Perfil), das lojas e da tela de consentimento do Google.
-- O texto vem em `src/legal/termos.ts` e `src/legal/privacidade.ts`, como o cliente entregou, em blocos (parágrafo, lista e tabela; `**texto**` em negrito) desenhados por `PaginaDocumento`. A versão mostrada é a do `VERSOES_DOCUMENTOS` (`@mony/shared/autenticacao`), a mesma que o app grava no aceite.
+- O texto vem em `src/legal/termos.ts` e `src/legal/privacidade.ts`, como o cliente entregou, em blocos (parágrafo, lista e tabela; `**texto**` em negrito) desenhados por `PaginaDocumento`; os e-mails no texto viram links `mailto:` (T-146e). A versão mostrada é a do `VERSOES_DOCUMENTOS` (`@mony/shared/autenticacao`), a mesma que o app grava no aceite.
 - Os campos que o cliente deixou em aberto (data de publicação, aviso de mudança de limites, guarda do histórico de cobrança, país da telefonia) e os dados da empresa ficam em `src/legal/campos.ts`: preencher no lançamento muda só esse arquivo e não muda a versão. Mudar o texto muda a versão, e quem aceitou a anterior precisa aceitar de novo (RN-007).
+- `/excluir-conta` (T-146b) e `/suporte` (T-146e) seguem o mesmo molde, sem versão. `/suporte` é a URL de suporte da App Store e do Google Play: o e-mail de suporte (`EMPRESA.suporte`), as dúvidas comuns com o caminho no app (senha, plano, exportar dados, excluir conta) e a empresa. As quatro páginas têm o mesmo menu no topo.
 
 ## Acesso
 

@@ -412,6 +412,7 @@ Cada PoC entrega um relatório em `docs/agentes/poc/<ID>.md` com resultado, limi
   - [x] **T-146c** Build do iPhone para o TestFlight pelo GitHub Actions (`eas-build-ios.yml`, manual ou tag `mobile-v*`): no Windows o fingerprint sai com outros caminhos do pnpm e o EAS recusa o build ("Runtime version mismatch") (PR #202)
   - [x] **T-146b** Página pública de exclusão de conta no painel (`/excluir-conta`), exigida pelo Google Play na Segurança dos dados: o caminho no app, o pedido por e-mail sem o app e o que é apagado e o que fica (PR #188)
   - [x] **T-146d** Build do Android para a Google Play pelo GitHub Actions (`eas-build-android.yml`, manual ou tag `mobile-v*`): o `.aab` fica no EAS para o primeiro envio à mão no Play Console (PR #210)
+  - [x] **T-146e** Página pública de suporte no painel (`/suporte`), a URL de suporte que a App Store pede: o e-mail suporte@monitorizze.com.br, as dúvidas comuns com o caminho no app e a empresa; os e-mails das páginas públicas viram links (PR #213)
 
 ---
 
