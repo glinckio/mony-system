@@ -568,6 +568,7 @@ export * from './sessaoDtoTokens';
 export * from './sessaoDtoUsuario';
 export * from './simulacaoParcelamentoDto';
 export * from './situacaoAssinaturaDto';
+export * from './situacaoAssinaturaDtoOrigem';
 export * from './situacaoAssinaturaDtoPlano';
 export * from './situacaoAssinaturaDtoStatus';
 export * from './tipoListaDto';

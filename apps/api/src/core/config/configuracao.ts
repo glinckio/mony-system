@@ -105,6 +105,20 @@ export class Configuracao {
     return this.config.get('STRIPE_SEGREDO_WEBHOOK', { infer: true });
   }
 
+  get provedorLoja(): Ambiente['LOJA_PROVEDOR'] {
+    return this.config.get('LOJA_PROVEDOR', { infer: true });
+  }
+
+  /** Chave secreta da API da RevenueCat (`sk_…`); obrigatória com `LOJA_PROVEDOR=revenuecat`. */
+  get chaveApiRevenuecat(): string | undefined {
+    return this.config.get('REVENUECAT_CHAVE_API', { infer: true });
+  }
+
+  /** O segredo que a RevenueCat manda no `Authorization` do webhook (T-166). */
+  get segredoWebhookRevenuecat(): string | undefined {
+    return this.config.get('REVENUECAT_SEGREDO_WEBHOOK', { infer: true });
+  }
+
   /** Endereço público da API, sem barra no fim. */
   get urlPublicaApi(): string {
     return this.config.get('API_URL_PUBLICA', { infer: true }).replace(/\/+$/, '');

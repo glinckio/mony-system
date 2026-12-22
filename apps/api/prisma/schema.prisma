@@ -65,6 +65,14 @@ enum PlanoPago {
   @@map("plano_pago")
 }
 
+/// T-166: a loja em que a assinatura foi comprada (pela RevenueCat).
+enum LojaAssinatura {
+  app_store
+  play_store
+
+  @@map("loja_assinatura")
+}
+
 enum StatusAssinatura {
   ativa
   inadimplente
@@ -357,6 +365,7 @@ enum StatusNovidade {
 enum ProvedorWebhook {
   stripe
   open_finance
+  revenuecat
 
   @@map("provedor_webhook")
 }
@@ -593,6 +602,13 @@ model Assinatura {
   pagoAte              DateTime?        @map("pago_ate") @db.Timestamptz(6)
   /// O último checkout de pagamento único aplicado (`cs_…`): o mesmo pagamento não soma duas vezes.
   pagamentoUnicoId     String?          @unique @map("pagamento_unico_id")
+  /// T-166: a assinatura comprada na loja do aparelho (pela RevenueCat); `null` na Stripe.
+  loja                 LojaAssinatura?
+  /// O produto da loja (`monitorizze_mensal`, `monitorizze_anual:anual` no Google).
+  lojaProdutoId        String?          @map("loja_produto_id")
+  /// Qual assinatura da loja é (o produto e a data da primeira compra): o fim de uma antiga não
+  /// derruba a nova.
+  lojaAssinaturaId     String?          @map("loja_assinatura_id")
   criadoEm             DateTime         @default(now()) @map("criado_em") @db.Timestamptz(6)
   atualizadoEm         DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(6)
 

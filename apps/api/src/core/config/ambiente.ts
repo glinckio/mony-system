@@ -116,6 +116,14 @@ export const esquemaAmbiente = z
     STRIPE_CHAVE_SECRETA: z.preprocess(vazioComoAusente, z.string().optional()),
     STRIPE_SEGREDO_WEBHOOK: z.preprocess(vazioComoAusente, z.string().optional()),
     /**
+     * Assinaturas compradas nas lojas (doc 10, T-166): `revenuecat`, com a chave secreta da API
+     * (`sk_…`) e o segredo que a RevenueCat manda no `Authorization` do webhook; `fake` não fala com
+     * ninguém (desenvolvimento e testes) e, em produção, responde 503.
+     */
+    LOJA_PROVEDOR: z.enum(['fake', 'revenuecat']).default('fake'),
+    REVENUECAT_CHAVE_API: z.preprocess(vazioComoAusente, z.string().optional()),
+    REVENUECAT_SEGREDO_WEBHOOK: z.preprocess(vazioComoAusente, z.string().min(16).optional()),
+    /**
      * Endereço público da API, para onde a Stripe devolve a pessoa depois do checkout e do portal
      * (`/v1/assinatura/retorno`, que abre o app).
      */
@@ -226,6 +234,17 @@ export const esquemaAmbiente = z
             code: 'custom',
             path: [nome],
             message: 'obrigatória com COBRANCA_PROVEDOR=stripe',
+          });
+        }
+      }
+    }
+    if (variaveis.LOJA_PROVEDOR === 'revenuecat') {
+      for (const nome of ['REVENUECAT_CHAVE_API', 'REVENUECAT_SEGREDO_WEBHOOK'] as const) {
+        if (variaveis[nome] === undefined) {
+          contexto.addIssue({
+            code: 'custom',
+            path: [nome],
+            message: 'obrigatória com LOJA_PROVEDOR=revenuecat',
           });
         }
       }

@@ -38,6 +38,7 @@ import { SemLimiteGeral } from '../../core/limites/limite-geral';
 import { ErroDominio } from '../../core/erros/erro-dominio';
 import { criarDto } from '../../core/openapi/dto';
 import { LiberadaParaVersaoAntiga } from '../../core/versao-app/versao-app';
+import { AssinaturasLojaService } from './assinaturas-loja.service';
 import { AssinaturasService, linkDoRetorno } from './assinaturas.service';
 
 class PlanosAVendaDto extends criarDto(esquemaPlanosAVenda) {}
@@ -63,12 +64,18 @@ export class PlanosController {
   }
 }
 
-/** Assinatura paga pela Stripe (doc 05 e 10, T-102). O uso das cotas fica em `planos/`. */
+/**
+ * Assinatura paga (doc 05 e 10): pela Stripe (T-102) e pelas lojas (T-166). O uso das cotas fica em
+ * `planos/`.
+ */
 @ApiTags('assinatura')
 @ApiBearerAuth()
 @Controller('assinatura')
 export class AssinaturasController {
-  constructor(private readonly assinaturas: AssinaturasService) {}
+  constructor(
+    private readonly assinaturas: AssinaturasService,
+    private readonly lojas: AssinaturasLojaService,
+  ) {}
 
   @Get()
   @ApiOkResponse({
@@ -78,6 +85,17 @@ export class AssinaturasController {
   })
   situacao(@ContextoAtual() contexto: Contexto): Promise<SituacaoAssinaturaPaga> {
     return this.assinaturas.situacao(contexto);
+  }
+
+  @Post('sincronizar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    type: SituacaoAssinaturaDto,
+    description:
+      'T-166: lê na RevenueCat as assinaturas da pessoa nas lojas e grava o plano. O app chama logo depois da compra e ao restaurar (RN-128).',
+  })
+  sincronizar(@ContextoAtual() contexto: Contexto): Promise<SituacaoAssinaturaPaga> {
+    return this.lojas.sincronizar(contexto);
   }
 
   @Post('checkout')
@@ -139,7 +157,24 @@ export class AssinaturasController {
 @SemLimiteGeral()
 @Controller('webhooks')
 export class WebhooksController {
-  constructor(private readonly assinaturas: AssinaturasService) {}
+  constructor(
+    private readonly assinaturas: AssinaturasService,
+    private readonly lojas: AssinaturasLojaService,
+  ) {}
+
+  /** T-166: a RevenueCat avisa que uma assinatura da loja mudou; o segredo vem no `Authorization`. */
+  @Post('revenuecat')
+  @Publico()
+  @LiberadaParaVersaoAntiga()
+  @HttpCode(HttpStatus.OK)
+  @ApiExcludeEndpoint()
+  async revenuecat(
+    @Headers('authorization') autorizacao: string | undefined,
+    @Body() corpo: unknown,
+  ): Promise<{ recebido: true }> {
+    await this.lojas.receberWebhook(autorizacao, corpo);
+    return { recebido: true };
+  }
 
   @Post('stripe')
   @Publico()
