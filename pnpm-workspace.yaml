@@ -62,6 +62,12 @@ auditConfig:
     # iPhone a partir dos arquivos do próprio projeto. O 5.x é só ESM e quebra o `require` do
     # simple-plist. Tirar quando o Expo trocar o simple-plist ou ele subir o plist.
     - GHSA-rwwr-mcmf-whxp
+    # domutils ≤ 4.0.2 (T-HOTFIX de 2026-12-23): CPU demais em documentos muito aninhados e itens de
+    # feed repetidos. Vem pelo css-select do react-native-svg, que só é usado para ler SVG com CSS
+    # (`SvgCss`, `SvgXml`), e o app não usa nenhum dos dois: só desenha SVG em componentes. O 4.1 é
+    # só ESM e o css-select 5 pede `^3`. Tirar quando o react-native-svg subir o css-select.
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
 allowBuilds:
   '@prisma/engines': false
   '@scarf/scarf': false

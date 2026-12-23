@@ -1403,3 +1403,6 @@ Contexto: a App Store e o Google Play exigem a compra deles para vender assinatu
 - O preço é o da loja: o painel (RN-129) segue mudando só o preço da Stripe. Mudar o preço da loja é no App Store Connect e no Play Console.
 - A exclusão da conta (RN-161) não cancela a assinatura da loja (o servidor não pode); a folha avisa quem assinou pela loja para cancelar lá.
 
+## 2026-12-23 — T-HOTFIX — Alertas do domutils na auditoria
+Contexto: GHSA-42h4-gpjh-8xhf e GHSA-67qx-9g9r-35qr (domutils ≤ 4.0.2, altos) deixaram o job Dependências vermelho em todos os PRs. O domutils vem pelo css-select do react-native-svg, usado só por `SvgCss` e `SvgXml`, que o app não usa; a correção (4.1) é só ESM e o css-select 5 pede `^3`. Decisão: ignorar os dois em `auditConfig.ignoreGhsas`, com o motivo no `pnpm-workspace.yaml`, como no plist. Alternativa: forçar o 4.1 (quebra o `require` do css-select). Reversível: sim, apagar as duas linhas quando o react-native-svg subir o css-select.
+
