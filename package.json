@@ -21,11 +21,11 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@mony/config": "workspace:*",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
-    "prettier": "^3.10.2",
-    "turbo": "^2.11.14",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
     "typescript": "~6.0.3"
   }
 }
