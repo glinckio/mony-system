@@ -11,7 +11,7 @@ describe('app.config por ambiente', () => {
     expect(config).toMatchObject({
       name: 'Monitorizze Dev',
       slug: 'monitorizze',
-      version: '0.1.0',
+      version: '1.0.0',
       scheme: 'mony-dev',
       ios: { bundleIdentifier: 'com.monitorizze.app.dev' },
       android: { package: 'com.monitorizze.app.dev' },

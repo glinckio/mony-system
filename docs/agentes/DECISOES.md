@@ -1406,3 +1406,6 @@ Contexto: a App Store e o Google Play exigem a compra deles para vender assinatu
 ## 2026-12-23 — T-HOTFIX — Alertas do domutils na auditoria
 Contexto: GHSA-42h4-gpjh-8xhf e GHSA-67qx-9g9r-35qr (domutils ≤ 4.0.2, altos) deixaram o job Dependências vermelho em todos os PRs. O domutils vem pelo css-select do react-native-svg, usado só por `SvgCss` e `SvgXml`, que o app não usa; a correção (4.1) é só ESM e o css-select 5 pede `^3`. Decisão: ignorar os dois em `auditConfig.ignoreGhsas`, com o motivo no `pnpm-workspace.yaml`, como no plist. Alternativa: forçar o 4.1 (quebra o `require` do css-select). Reversível: sim, apagar as duas linhas quando o react-native-svg subir o css-select.
 
+## 2026-12-23 — T-166d — Versão 1.0.0 na primeira publicação
+Contexto: o app ia para as lojas com a versão 0.1.0 do `package.json`, e a página da App Store é a 1.0. Decisão: 1.0.0 antes do build com a compra pela loja (o build 16 não foi enviado para revisão). O número do build continua com o EAS (`appVersionSource: remote`). Reversível: sim, `apps/mobile/package.json`.
+

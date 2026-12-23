@@ -71,7 +71,7 @@ describe('atualização obrigatória (T-056)', () => {
         await screen.findByRole('header', { name: 'Atualize o Monitorizze' }, ESPERA),
       ).toBeOnTheScreen();
       expect(rotas).toContain('/v1/config-app');
-      expect(screen.getByText('Sua versão: 0.1.0 · mínima: 9.0.0')).toBeOnTheScreen();
+      expect(screen.getByText('Sua versão: 1.0.0 · mínima: 9.0.0')).toBeOnTheScreen();
       expect(screen.queryByRole('tab')).toBeNull();
 
       fireEvent.press(screen.getByRole('button', { name: 'Atualizar agora' }));
@@ -107,7 +107,7 @@ describe('atualização obrigatória (T-056)', () => {
       expect(
         await screen.findByRole('header', { name: 'Atualize o Monitorizze' }, ESPERA),
       ).toBeOnTheScreen();
-      expect(screen.getByText('Sua versão: 0.1.0 · mínima: 1.2.0')).toBeOnTheScreen();
+      expect(screen.getByText('Sua versão: 1.0.0 · mínima: 1.2.0')).toBeOnTheScreen();
     },
     TEMPO_LIMITE_MS,
   );
