@@ -371,7 +371,7 @@ Cada PoC entrega um relatório em `docs/agentes/poc/<ID>.md` com resultado, limi
   - [x] **T-140e** No app: os consentimentos na tela de Permissões, com "Revogar" (dep: T-140d) · docs: 04 (PR #140)
   - [x] **T-140g** Termos de uso e política de privacidade do cliente (versão 1.0): páginas públicas `/termos` e `/privacidade` no painel, campos em aberto em `src/legal/campos.ts`, links no cadastro e no Perfil, aceite com "declaro ter 18 anos ou mais" (PR #182)
   - [ ] **T-140h** Novo aceite no app quando a versão dos termos ou da política mudar: a sessão já traz `aceitesPendentes` (RN-007), mas falta a rota para aceitar (ex.: `POST /me/aceites`) e a tela no app que bloqueia até aceitar · RN-007
-  - [ ] **T-140i** 👤 Preencher no lançamento os campos em aberto dos termos e da política (`apps/admin/src/legal/campos.ts`): data de publicação, aviso de mudança de limites ([30] dias), guarda do histórico de cobrança ([5] anos) e o país do serviço de telefonia (dep: T-122c). Os dois textos ainda falam da ligação de lembrete e do SMS, que saíram do app (T-161): tirar ou manter é decisão do cliente
+  - [x] **T-140i** 👤 Preencher no lançamento os campos em aberto dos termos e da política (`apps/admin/src/legal/campos.ts`): data de publicação, aviso de mudança de limites ([30] dias), guarda do histórico de cobrança ([5] anos) e o país do serviço de telefonia (dep: T-122c). Os dois textos ainda falam da ligação de lembrete e do SMS, que saíram do app (T-161): tirar ou manter é decisão do cliente (PR #219)
 - [x] **T-141** Admin completo: usuários, assinaturas, métricas, novidades, Mony (prompt e custos), auditoria, filas. Dividida em T-141a a T-141g, uma seção do painel por vez.
   - dep: T-104b, T-104c, T-104d, T-068 · docs: 13
 - [x] **T-141a** Admin: usuários (busca, dados da conta, aparelhos e conexões, bloquear e reativar, estender teste grátis, auditoria das visualizações) (PR #98)
@@ -475,5 +475,6 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
 - [ ] **T-166c** 👤 Configurar a venda nas lojas: conta na RevenueCat com o app do iPhone e do Android, contrato de apps pagos no App Store Connect (dados bancários e fiscais), assinaturas mensal e anual nas duas lojas com os ids `monitorizze_mensal` e `monitorizze_anual`, chaves no EAS e no servidor, webhook da RevenueCat, Programa de Pequenas Empresas da Apple
   - dep: T-166a, T-166b · docs: 10, 12
 - [ ] **T-166d** Versão 1.0.0 do app (era 0.1.0), para bater com a versão 1.0 da App Store, e o build do iPhone com a compra pela loja, que vai para a revisão junto com as assinaturas (PR #215)
+- [x] **T-166e** Termos e política com a compra pelas lojas: pagamento, renovação, cancelamento, reembolso e exclusão pela App Store e pelo Google Play, a Apple, o Google e a RevenueCat no lugar da Stripe (PR #219)
   - dep: T-166b · docs: 12
 

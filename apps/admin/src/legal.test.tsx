@@ -34,10 +34,14 @@ describe('termos e privacidade (T-140g)', () => {
     expect(roteador.state.location.pathname).toBe('/termos');
     expect(screen.getByText('Versão 1.0')).toBeVisible();
     expect(screen.getByRole('heading', { name: '10. Planos e limites' })).toBeVisible();
-    // Os campos em aberto aparecem como o cliente deixou, até o lançamento.
+    // Os campos em aberto, preenchidos no lançamento (T-140i), sem colchetes.
     expect(
       screen.getByText(`Versão 1.0, vigente a partir de ${CAMPOS_ABERTOS.vigencia}.`),
     ).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/\[[A-ZÀ-Ú0-9 ]+\]/);
+    // T-166e: a compra é pela loja; nada de Stripe, Pix ou ligação de lembrete.
+    expect(document.body.textContent).not.toMatch(/Stripe|Pix|liga[cç][aã]o/i);
+    expect(screen.getByText(/Os planos pagos são vendidos pela loja do seu celular/)).toBeVisible();
     // Página pública: não chama a API.
     expect(buscar).not.toHaveBeenCalled();
   });
@@ -49,7 +53,8 @@ describe('termos e privacidade (T-140g)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Política de Privacidade' }),
     ).toBeVisible();
-    expect(screen.getByRole('cell', { name: CAMPOS_ABERTOS.paisTelefonia })).toBeVisible();
+    expect(screen.getByRole('cell', { name: 'RevenueCat' })).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/Stripe|telefonia|\[[A-ZÀ-Ú0-9 ]+\]/);
     // Os e-mails viram links (T-146e).
     const contato = screen.getByText(
       (_, elemento) =>

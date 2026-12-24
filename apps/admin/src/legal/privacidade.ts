@@ -77,11 +77,7 @@ export const PRIVACIDADE: DocumentoLegal = {
             'Quais apps da lista escolhida por você foram abertos e quando',
             'O celular, com sua autorização',
           ],
-          [
-            'Lembretes e ligações',
-            'Texto e horário dos lembretes, telefone verificado, registro das ligações',
-            'Você',
-          ],
+          ['Lembretes', 'Texto e horário dos lembretes', 'Você'],
           [
             'Listas compartilhadas',
             'Itens, nome e e-mail de quem foi convidado e a permissão dada',
@@ -89,8 +85,8 @@ export const PRIVACIDADE: DocumentoLegal = {
           ],
           [
             'Assinatura',
-            'Plano, datas, situação da cobrança, identificador de cliente na Stripe',
-            'Você e a Stripe',
+            'Plano, datas, situação da cobrança e a loja em que foi assinado (App Store ou Google Play), com o identificador da compra',
+            'Você e a loja (Apple ou Google), pela RevenueCat',
           ],
           [
             'Aceites e consentimentos',
@@ -222,10 +218,16 @@ export const PRIVACIDADE: DocumentoLegal = {
             'Estados Unidos',
           ],
           [
-            'Stripe',
-            'Cobrança dos planos',
-            'Nome, e-mail, dados de pagamento digitados na Stripe',
+            'Apple (App Store) e Google (Google Play)',
+            'Venda e cobrança dos planos pagos',
+            'Dados da compra; os dados de pagamento ficam com a loja',
             'Estados Unidos e outros',
+          ],
+          [
+            'RevenueCat',
+            'Confirmar as compras feitas nas lojas',
+            'Identificador da sua conta no Monitorizze e o histórico de compras da loja',
+            'Estados Unidos',
           ],
           [
             'Google',
@@ -270,12 +272,6 @@ export const PRIVACIDADE: DocumentoLegal = {
             'Brasil',
           ],
           [
-            'Serviço de telefonia',
-            'Ligação de lembrete e SMS de verificação',
-            'Telefone e texto do lembrete',
-            CAMPOS_ABERTOS.paisTelefonia,
-          ],
-          [
             'Serviço de registro de erros',
             'Corrigir falhas do app e do servidor',
             'Dados técnicos do erro, aparelho, identificador da conta',
@@ -315,7 +311,7 @@ export const PRIVACIDADE: DocumentoLegal = {
           ['Conta excluída', 'Apagada 7 dias após o pedido'],
         ),
         paragrafo(
-          `Depois da exclusão, a conta é anonimizada: sem nome, e-mail, telefone, senha ou foto. Ficam apenas o histórico de cobrança da assinatura, por ${CAMPOS_ABERTOS.guardaCobrancaAnos} anos para cumprir obrigações fiscais, métricas de uso sem texto, o registro de auditoria do painel e a prova dos aceites e consentimentos. A assinatura é cancelada na Stripe e as agendas conectadas são desligadas.`,
+          `Depois da exclusão, a conta é anonimizada: sem nome, e-mail, telefone, senha ou foto. Ficam apenas o histórico de cobrança da assinatura, por ${CAMPOS_ABERTOS.guardaCobrancaAnos} anos para cumprir obrigações fiscais, métricas de uso sem texto, o registro de auditoria do painel e a prova dos aceites e consentimentos. As agendas conectadas são desligadas. A assinatura feita na loja não é cancelada pela exclusão: cancele antes nas assinaturas da sua conta da loja.`,
         ),
       ],
     },
@@ -349,7 +345,7 @@ export const PRIVACIDADE: DocumentoLegal = {
           ],
           ['Correção', 'Edite nome, telefone, foto, lançamentos, cartões e listas no próprio app'],
           ['Eliminação', 'Perfil, Excluir conta, com 7 dias para desistir'],
-          ['Revogação do consentimento', 'Perfil, Permissões: agenda, apps de compra e ligações'],
+          ['Revogação do consentimento', 'Perfil, Permissões: agenda e apps de compra'],
           [
             'Oposição, informação sobre compartilhamento, revisão de decisão automatizada e demais pedidos',
             `E-mail ao encarregado: ${EMPRESA.emailEncarregado}`,
