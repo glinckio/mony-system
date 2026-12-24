@@ -474,7 +474,7 @@ Recursos que o cliente tirou do lançamento para cortar custos e que voltam quan
   - dep: T-166a, T-103 · docs: 04, 12
 - [ ] **T-166c** 👤 Configurar a venda nas lojas: conta na RevenueCat com o app do iPhone e do Android, contrato de apps pagos no App Store Connect (dados bancários e fiscais), assinaturas mensal e anual nas duas lojas com os ids `monitorizze_mensal` e `monitorizze_anual`, chaves no EAS e no servidor, webhook da RevenueCat, Programa de Pequenas Empresas da Apple
   - dep: T-166a, T-166b · docs: 10, 12
-- [ ] **T-166d** Versão 1.0.0 do app (era 0.1.0), para bater com a versão 1.0 da App Store, e o build do iPhone com a compra pela loja, que vai para a revisão junto com as assinaturas (PR #215)
+- [x] **T-166d** Versão 1.0.0 do app (era 0.1.0), para bater com a versão 1.0 da App Store, e o build do iPhone com a compra pela loja, que vai para a revisão junto com as assinaturas (PR #215, #218; build 18 enviado com as assinaturas em 2026-12-23)
 - [x] **T-166e** Termos e política com a compra pelas lojas: pagamento, renovação, cancelamento, reembolso e exclusão pela App Store e pelo Google Play, a Apple, o Google e a RevenueCat no lugar da Stripe (PR #219)
   - dep: T-166b · docs: 12
 
