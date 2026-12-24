@@ -25,7 +25,8 @@
       "environment": "preview",
       "env": {
         "APP_ENV": "preview",
-        "EXPO_PUBLIC_REVENUECAT_CHAVE_IOS": "appl_ThENKIuzEogDeohHhuHOakdeQOS"
+        "EXPO_PUBLIC_REVENUECAT_CHAVE_IOS": "appl_ThENKIuzEogDeohHhuHOakdeQOS",
+        "EXPO_PUBLIC_REVENUECAT_CHAVE_ANDROID": "goog_GsYgMiOBqJXGpgudPAOuouwJxyk"
       },
       "android": {
         "buildType": "apk"
@@ -38,7 +39,8 @@
       "autoIncrement": true,
       "env": {
         "APP_ENV": "production",
-        "EXPO_PUBLIC_REVENUECAT_CHAVE_IOS": "appl_ThENKIuzEogDeohHhuHOakdeQOS"
+        "EXPO_PUBLIC_REVENUECAT_CHAVE_IOS": "appl_ThENKIuzEogDeohHhuHOakdeQOS",
+        "EXPO_PUBLIC_REVENUECAT_CHAVE_ANDROID": "goog_GsYgMiOBqJXGpgudPAOuouwJxyk"
       }
     }
   },
