@@ -43,8 +43,8 @@ jobs:
       # O eas-cli lê o app.config.ts antes de trazer as variáveis do EAS, e o preview exige a URL da
       # API: a mesma do ambiente preview no EAS (T-016).
       EXPO_PUBLIC_API_URL: ${{ vars.STAGING_URL_API }}
-      # T-166: as chaves públicas da RevenueCat (variáveis do GitHub, não segredos); sem elas, o app
-      # diz que a assinatura não está disponível.
+      # T-166: as chaves públicas da RevenueCat, iguais às do perfil `preview` do eas.json (o `eas
+      # update` não lê os perfis de build); sem elas, o app diz que a assinatura não está disponível.
       EXPO_PUBLIC_REVENUECAT_CHAVE_IOS: ${{ vars.REVENUECAT_CHAVE_IOS }}
       EXPO_PUBLIC_REVENUECAT_CHAVE_ANDROID: ${{ vars.REVENUECAT_CHAVE_ANDROID }}
     steps:

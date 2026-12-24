@@ -1409,3 +1409,6 @@ Contexto: GHSA-42h4-gpjh-8xhf e GHSA-67qx-9g9r-35qr (domutils ≤ 4.0.2, altos) 
 ## 2026-12-23 — T-166d — Versão 1.0.0 na primeira publicação
 Contexto: o app ia para as lojas com a versão 0.1.0 do `package.json`, e a página da App Store é a 1.0. Decisão: 1.0.0 antes do build com a compra pela loja (o build 16 não foi enviado para revisão). O número do build continua com o EAS (`appVersionSource: remote`). Reversível: sim, `apps/mobile/package.json`.
 
+## 2026-12-23 — T-166d — Chave pública da RevenueCat no eas.json
+Contexto: o build 17 caiu no EAS com "Runtime version mismatch": no GitHub, o `extra` do app tinha `revenuecatChaveIos`; no servidor do EAS, que não recebe as variáveis do GitHub, não tinha, e o fingerprint mudou. Decisão: a chave pública (`appl_…`, que vai dentro do app de qualquer jeito) fica no `env` dos perfis `preview` e `production` do `eas.json`, lido dos dois lados; os workflows de build deixam de passar a variável do GitHub. A do Android entra do mesmo jeito quando existir. Alternativa: variável de ambiente no painel do Expo (fora do repositório). Reversível: sim.
+

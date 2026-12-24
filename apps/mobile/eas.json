@@ -24,7 +24,8 @@
       "channel": "staging",
       "environment": "preview",
       "env": {
-        "APP_ENV": "preview"
+        "APP_ENV": "preview",
+        "EXPO_PUBLIC_REVENUECAT_CHAVE_IOS": "appl_ThENKIuzEogDeohHhuHOakdeQOS"
       },
       "android": {
         "buildType": "apk"
@@ -36,7 +37,8 @@
       "environment": "production",
       "autoIncrement": true,
       "env": {
-        "APP_ENV": "production"
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_REVENUECAT_CHAVE_IOS": "appl_ThENKIuzEogDeohHhuHOakdeQOS"
       }
     }
   },
