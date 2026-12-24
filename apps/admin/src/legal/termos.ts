@@ -36,7 +36,7 @@ export const TERMOS: DocumentoLegal = {
           'controlar cartões de crédito, faturas, contas, orçamentos e metas;',
           'ler o QR Code do cupom fiscal (NFC-e) para criar despesas;',
           'criar listas de compras e compartilhá-las com outra pessoa que tenha conta;',
-          'criar lembretes com notificação, alarme ou ligação telefônica;',
+          'criar lembretes com notificação ou alarme;',
           'ver e criar compromissos da agenda do celular, do Google ou do Outlook;',
           'receber alertas de orçamento, fatura, metas e assinatura;',
           'ver relatórios e exportar seus dados.',
@@ -106,7 +106,7 @@ export const TERMOS: DocumentoLegal = {
       titulo: '8. Recursos que dependem de terceiros',
       blocos: [
         paragrafo(
-          'Alguns recursos dependem de serviços de outras empresas, como a consulta do cupom fiscal na Sefaz, as agendas Google e Outlook, as ligações telefônicas e as notificações do celular. Se um desses serviços falhar ou mudar, o recurso pode ficar indisponível.',
+          'Alguns recursos dependem de serviços de outras empresas, como a consulta do cupom fiscal na Sefaz, as agendas Google e Outlook, as lojas de aplicativos (App Store e Google Play) e as notificações do celular. Se um desses serviços falhar ou mudar, o recurso pode ficar indisponível.',
         ),
         paragrafo(
           'O app pede permissões do celular (câmera, microfone, agenda, notificações, uso de apps) só quando você usa o recurso. Recusar uma permissão desliga só aquele recurso.',
@@ -140,10 +140,10 @@ export const TERMOS: DocumentoLegal = {
           ['Listas de compras', '1'],
           ['Lembretes ativos', '5'],
           ['Relatórios', 'Mês atual, sem exportação'],
-          ['Apps de compra e ligação de lembrete', 'Não disponíveis'],
+          ['Apps de compra', 'Não disponível'],
         ),
         paragrafo(
-          '**Planos mensal e anual.** Liberam todos os recursos assim que o pagamento é confirmado. A ligação de lembrete tem limite de 10 por mês.',
+          '**Planos mensal e anual.** Liberam todos os recursos assim que a loja confirma o pagamento.',
         ),
         paragrafo(
           '**Uso justo.** Em todos os planos, a Mony tem um limite diário de mensagens e de leituras de documentos por pessoa, para evitar abuso. Hoje são 200 mensagens e 30 leituras por dia.',
@@ -154,16 +154,16 @@ export const TERMOS: DocumentoLegal = {
       titulo: '11. Pagamento e renovação',
       blocos: [
         paragrafo(
-          'Os planos pagos são cobrados pela Stripe, por cartão ou Pix, numa página da própria Stripe. Os dados do cartão são digitados na Stripe e não passam pelo Monitorizze.',
+          'Os planos pagos são vendidos pela loja do seu celular: a App Store, no iPhone, ou o Google Play, no Android. A cobrança é feita pela Apple ou pelo Google, na conta da loja, com a forma de pagamento cadastrada nela. Os dados do seu cartão ficam com a loja e não passam pelo Monitorizze.',
         ),
         paragrafo(
-          'A assinatura renova automaticamente ao fim de cada período (mês ou ano), pelo mesmo meio de pagamento, até que você cancele.',
+          'O valor é cobrado na confirmação da compra. A assinatura renova automaticamente ao fim de cada período (mês ou ano), até que você cancele: a loja cobra a renovação nas 24 horas antes do fim do período, a menos que a renovação automática seja desligada pelo menos 24 horas antes.',
         ),
         paragrafo(
-          'Cupons de desconto, quando houver, dão desconto percentual na primeira cobrança.',
+          'Ofertas e códigos promocionais, quando houver, são aplicados pela própria loja.',
         ),
         paragrafo(
-          'Se um pagamento for recusado, você recebe um alerta e a Stripe tenta cobrar de novo. Esgotadas as tentativas, a conta volta para o plano gratuito.',
+          'Se a loja não conseguir cobrar a renovação, você recebe um alerta para atualizar a forma de pagamento na conta da loja. Enquanto a loja tenta de novo, o acesso pago pode continuar por alguns dias. Se a cobrança não der certo, a conta volta para o plano gratuito.',
         ),
       ],
     },
@@ -171,7 +171,7 @@ export const TERMOS: DocumentoLegal = {
       titulo: '12. Cancelamento',
       blocos: [
         paragrafo(
-          'Você pode cancelar a qualquer momento pelo portal da Stripe, aberto no app. O cancelamento impede a próxima cobrança. O acesso pago continua até o fim do período já pago e, depois, a conta passa para o plano gratuito.',
+          'Você pode cancelar a qualquer momento nas assinaturas da sua conta da loja: no iPhone, em Ajustes, no seu nome, Assinaturas; no Android, no Google Play, em Pagamentos e assinaturas. O app leva até lá em Mais, Seu plano, Gerenciar assinatura. O cancelamento impede a próxima cobrança. O acesso pago continua até o fim do período já pago e, depois, a conta passa para o plano gratuito.',
         ),
         paragrafo(
           'Voltar para o gratuito não apaga nada. O histórico continua visível. Itens acima do limite, como um segundo cartão, continuam visíveis e editáveis, mas não é possível criar novos.',
@@ -182,7 +182,7 @@ export const TERMOS: DocumentoLegal = {
       titulo: '13. Arrependimento e reembolso',
       blocos: [
         paragrafo(
-          `Você pode desistir da primeira contratação de um plano pago em até 7 dias, conforme o art. 49 do Código de Defesa do Consumidor. O valor é devolvido integralmente, pelo mesmo meio de pagamento. Para pedir, escreva para ${EMPRESA.suporte}.`,
+          `Você pode desistir da primeira contratação de um plano pago em até 7 dias, conforme o art. 49 do Código de Defesa do Consumidor. O valor é devolvido integralmente, pela própria loja, que fez a cobrança: no iPhone, peça em reportaproblem.apple.com; no Android, no Google Play. Se precisar de ajuda com o pedido, escreva para ${EMPRESA.suporte}.`,
         ),
         paragrafo(
           'Fora desse prazo, não há reembolso de períodos já iniciados, salvo quando a lei exigir ou quando o serviço ficar indisponível por falha nossa.',
@@ -231,7 +231,7 @@ export const TERMOS: DocumentoLegal = {
           'Você pode excluir sua conta em Perfil, Excluir conta, confirmando com a senha ou com um código enviado por e-mail. A exclusão fica agendada por 7 dias. Nesse prazo, basta entrar de novo e tocar em "Desistir" para cancelar.',
         ),
         paragrafo(
-          'Depois de 7 dias, seus dados são apagados conforme a Política de Privacidade e a assinatura é cancelada na Stripe. Se quiser guardar uma cópia, use antes Perfil, Privacidade, Exportar meus dados.',
+          'Depois de 7 dias, seus dados são apagados conforme a Política de Privacidade. Excluir a conta ou o app não cancela a assinatura feita na loja: cancele antes nas assinaturas da sua conta da loja (item 12), senão a loja continua cobrando. Se quiser guardar uma cópia dos dados, use antes Perfil, Privacidade, Exportar meus dados.',
         ),
       ],
     },

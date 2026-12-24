@@ -1,16 +1,14 @@
 /**
- * Os campos que o cliente deixou em aberto nos termos e na política (T-140g), para preencher no
- * lançamento. Entre colchetes, como vieram na minuta: trocar aqui troca nas duas páginas.
+ * Os campos que o cliente deixou em aberto nos termos e na política (T-140g), preenchidos no
+ * lançamento com os valores da minuta (T-140i): trocar aqui troca nas duas páginas.
  */
 export const CAMPOS_ABERTOS = {
   /** A data em que os textos passam a valer, por extenso (ex.: "1º de dezembro de 2026"). */
-  vigencia: '[DATA DE PUBLICAÇÃO]',
-  /** Antecedência do aviso de mudança nos limites dos planos. */
-  avisoMudancaLimitesDias: '[30]',
-  /** Por quanto tempo o histórico de cobrança fica depois da exclusão da conta. */
-  guardaCobrancaAnos: '[5]',
-  /** Onde fica o serviço de telefonia (ligação de lembrete e SMS), ainda não contratado. */
-  paisTelefonia: '[PAÍS]',
+  vigencia: '23 de dezembro de 2026',
+  /** Antecedência do aviso de mudança nos limites dos planos (o padrão da minuta). */
+  avisoMudancaLimitesDias: '30',
+  /** Por quanto tempo o histórico de cobrança fica depois da exclusão da conta (o padrão da minuta). */
+  guardaCobrancaAnos: '5',
 } as const;
 
 /** A empresa que oferece o app e controla os dados. */
